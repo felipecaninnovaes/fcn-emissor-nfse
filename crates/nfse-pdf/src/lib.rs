@@ -1,6 +1,8 @@
-//! DANFSe v2.1 (modelo padrão da NT 008 v1.03) gerado localmente a partir do XML autorizado da NFS-e.
+//! DANFSe gerado localmente a partir do XML autorizado da NFS-e, nos dois modelos da NT 008 v1.03:
+//! o padrão (DANFSe v2.1, Anexo I) e o Especial (DANFSe Especial v1.0, Anexo II), das notas de
+//! locação de imóveis e de bens móveis e de condomínios (99.03, 99.04 e 99.05).
 //!
-//! Página única A4 retrato, posições e tamanhos do item 2.4.5 da NT, fontes do item 2.4,
+//! Página única A4 retrato, posições e tamanhos dos itens 2.4.5 e 3.4.1 da NT, fontes do item 2.4,
 //! QR Code de consulta pública, supressões dos itens 2.3 e marca d'água de cancelada/substituída.
 //! O bloco opcional de canhoto não é impresso; o espaço vai para "Informações Complementares".
 //!
@@ -21,7 +23,7 @@ use krilla::paint::{Fill, Paint, Stroke};
 use krilla::surface::Surface;
 use krilla::text::TextDirection;
 
-use dados::{Danfse, Destinatario, Parte};
+use dados::{Condominio, Danfse, Destinatario, Especial, ImovelEspecial, Parte, Registros};
 pub use fontes::{ErroFonte, Fonte, Fontes};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -60,6 +62,9 @@ const LINHA: f32 = 0.63;
 const LINHA_TOTAIS: f32 = 0.67;
 const MENSAGEM: f32 = 0.32;
 const ENTRELINHA: f32 = 0.30;
+/// Um registro por linha nos blocos de várias linhas do DANFSe Especial (notas 5 e 6): com 0,30 o
+/// pior caso (99.05 com todos os participantes e 5 registros em cada lista) não cabe na página.
+const ENTRELINHA_REGISTRO: f32 = 0.28;
 /// 5% de densidade (sombreamento do cabeçalho e títulos).
 const CINZA_CLARO: u8 = 242;
 /// K35 (marca d'água).
@@ -201,6 +206,40 @@ impl Pintor<'_, '_> {
         }
     }
 
+    /// Linha de registros do DANFSe Especial (notas 5 e 6): cada célula tem o rótulo e um registro
+    /// por linha, e "(...)" em todas se houver mais que o limite. Sem registros, não desenha nada.
+    fn linha_registros<const N: usize>(
+        &mut self,
+        y: f32,
+        registros: &Registros<N>,
+        colunas: [(usize, usize, &str); N],
+    ) -> f32 {
+        let n = linhas_de_registros(registros);
+        if n == 0 {
+            return y;
+        }
+        let h = altura_registros(n);
+        let negrito = self.f.titulo_negrito.clone();
+        let conteudo = self.f.conteudo.clone();
+        for (i, (de, ate, rotulo)) in colunas.into_iter().enumerate() {
+            let (x, w) = (COL[de], COL[ate] - COL[de]);
+            self.retangulo(x, y, w, h, None, Some(0.5));
+            let r = caber(&negrito, 6.0, rotulo, w - 0.16);
+            self.texto(x + 0.08, y + 0.22, &negrito, 6.0, &r);
+            let valores = registros
+                .linhas
+                .iter()
+                .map(|l| l[i].as_str())
+                .chain(registros.mais.then_some("(...)"));
+            for (j, valor) in valores.enumerate() {
+                let v = caber(&conteudo, 7.0, valor, w - 0.16);
+                let base = y + LINHA - 0.10 + j as f32 * ENTRELINHA_REGISTRO;
+                self.texto(x + 0.08, base, &conteudo, 7.0, &v);
+            }
+        }
+        y + h
+    }
+
     fn mensagem(&mut self, y: f32, texto: &str) {
         self.rotulo_bloco(COL[0], y, LARGURA, MENSAGEM, texto);
     }
@@ -266,7 +305,8 @@ fn linhas_que_cabem(
     let reservado = fim
         .filter(|fim| !fim.is_empty())
         .and_then(|fim| Some((texto.strip_suffix(fim)?, quebrar(f, 7.0, fim, largura))))
-        .filter(|(_, linhas_fim)| linhas_fim.len() < cabem);
+        // Se só os totais cabem, eles ficam sozinhos: são obrigatórios (nota 10 do item 3.4.1).
+        .filter(|(_, linhas_fim)| linhas_fim.len() <= cabem);
     let (corpo, mut linhas_fim) = match reservado {
         Some((corpo, linhas_fim)) => (corpo.trim_end().trim_end_matches('|').trim_end(), linhas_fim),
         None => (texto, Vec::new()),
@@ -275,8 +315,20 @@ fn linhas_que_cabem(
     let linhas_corpo = quebrar(f, 7.0, corpo, largura);
     let cortado = linhas_corpo.len() > espaco;
     let mut linhas: Vec<String> = linhas_corpo.into_iter().take(espaco).collect();
-    if cortado && let Some(ultima) = linhas.last_mut() {
-        *ultima = caber(f, 7.0, &format!("{ultima} ..."), largura);
+    if cortado {
+        match linhas.last_mut() {
+            Some(ultima) => *ultima = caber(f, 7.0, &format!("{ultima} ..."), largura),
+            // Só os totais couberam: as reticências vão antes deles, se couberem na mesma linha,
+            // para o corte não passar despercebido.
+            None => {
+                if let Some(primeira) = linhas_fim.first_mut() {
+                    let marcada = format!("... | {primeira}");
+                    if f.largura(&marcada, 7.0) <= largura * CM {
+                        *primeira = marcada;
+                    }
+                }
+            }
+        }
     }
     linhas.append(&mut linhas_fim);
     linhas
@@ -329,6 +381,23 @@ fn quebrar(fonte: &Fonte, tamanho: f32, texto: &str, largura: f32) -> Vec<String
         linhas.push(atual);
     }
     linhas
+}
+
+/// Linhas de texto de um campo de registros, com a do "(...)".
+fn linhas_de_registros<const N: usize>(r: &Registros<N>) -> usize {
+    r.linhas.len() + r.mais as usize
+}
+
+fn altura_registros(linhas: usize) -> f32 {
+    LINHA + linhas.saturating_sub(1) as f32 * ENTRELINHA_REGISTRO
+}
+
+/// Altura de uma linha de registros; zero quando ela some (sem registros).
+fn altura_lista<const N: usize>(r: &Registros<N>) -> f32 {
+    match linhas_de_registros(r) {
+        0 => 0.0,
+        n => altura_registros(n),
+    }
 }
 
 fn altura_texto(linhas: usize, com_rotulo: bool) -> f32 {
@@ -423,9 +492,15 @@ fn cabecalho(p: &mut Pintor, d: &Danfse, logo: Option<&[u8]>, modo: Modo) {
     }
 
     let negrito = p.f.titulo_negrito.clone();
+    let especial = d.especial.is_some();
     match modo {
         Modo::Nfse => {
-            p.texto_centralizado(5.41, 10.19, 0.68, &negrito, 9.0, "DANFSe v2.1");
+            let titulo = if especial {
+                "DANFSe Especial v1.0"
+            } else {
+                "DANFSe v2.1"
+            };
+            p.texto_centralizado(5.41, 10.19, 0.68, &negrito, 9.0, titulo);
             p.texto_centralizado(5.41, 10.19, 1.02, &negrito, 9.0, "Documento Auxiliar da NFS-e");
         }
         Modo::Previa { .. } => {
@@ -439,6 +514,12 @@ fn cabecalho(p: &mut Pintor, d: &Danfse, logo: Option<&[u8]>, modo: Modo) {
     }
 
     let conteudo = p.f.conteudo.clone();
+    if especial {
+        // Item 3.4: a condição já fica no cabeçalho; sem município emissor nem ambiente gerador.
+        p.texto(15.70, 0.72, &conteudo, 8.0, "Operação Não Sujeita ao ISSQN");
+        p.texto(15.70, 1.15, &conteudo, 6.0, &d.tipo_ambiente);
+        return;
+    }
     if let Some(m) = &d.municipio_cabecalho {
         let m = caber(&conteudo, 8.0, m, 4.93);
         p.texto(15.70, 0.72, &conteudo, 8.0, &m);
@@ -533,9 +614,17 @@ fn rodape_previa(p: &mut Pintor, gerada_em: chrono::NaiveDateTime) {
     }
 }
 
-/// Prestador, tomador, destinatário e intermediário.
+/// Prestador, tomador, destinatário e intermediário. No DANFSe Especial, "Fornecedor" e
+/// "Adquirente", e nenhum participante mostra o Indicador Municipal (item 3.1).
 fn partes(p: &mut Pintor, d: &Danfse, mut y: f32) -> f32 {
-    y = parte_completa(p, y, "PRESTADOR / FORNECEDOR", &d.prestador, true);
+    let especial = d.especial.is_some();
+    let (prestador, tomador) = if especial {
+        ("FORNECEDOR", "ADQUIRENTE")
+    } else {
+        ("PRESTADOR / FORNECEDOR", "TOMADOR / ADQUIRENTE")
+    };
+    let com_im = !especial;
+    y = parte_completa(p, y, prestador, &d.prestador, com_im);
     p.linha(
         y,
         LINHA,
@@ -554,7 +643,7 @@ fn partes(p: &mut Pintor, d: &Danfse, mut y: f32) -> f32 {
     y += LINHA;
 
     y = match &d.tomador {
-        Some(t) => parte_completa(p, y, "TOMADOR / ADQUIRENTE", t, true),
+        Some(t) => parte_completa(p, y, tomador, t, com_im),
         None => {
             p.mensagem(y, "TOMADOR/ADQUIRENTE DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e");
             y + MENSAGEM
@@ -572,7 +661,7 @@ fn partes(p: &mut Pintor, d: &Danfse, mut y: f32) -> f32 {
         }
     };
     y = match &d.intermediario {
-        Some(i) => parte_completa(p, y, "INTERMEDIÁRIO DA OPERAÇÃO", i, true),
+        Some(i) => parte_completa(p, y, "INTERMEDIÁRIO DA OPERAÇÃO", i, com_im),
         None => {
             p.mensagem(y, "INTERMEDIÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e");
             y + MENSAGEM
@@ -581,20 +670,40 @@ fn partes(p: &mut Pintor, d: &Danfse, mut y: f32) -> f32 {
     y
 }
 
-/// Serviço prestado: códigos, descrição do código, atividade do SN e descrição.
+/// Serviço prestado (no Especial, "Operação / Fornecimento"): códigos, descrições, atividade do SN
+/// e descrição.
 fn servico(p: &mut Pintor, d: &Danfse, mut y: f32, altura_desc: f32) -> f32 {
-    p.linha(
-        y,
-        LINHA,
-        Some("SERVIÇO PRESTADO"),
-        &[
-            c(1, 2, "Código de Tributação Nacional / Municipal", &d.codigo_tributacao),
-            c(2, 3, "Código da NBS", &d.nbs),
-            c(3, 4, "Local da Prestação / Sigla UF / País", &d.local_prestacao),
-        ],
-    );
-    y += LINHA;
-    p.celula(COL[0], y, LARGURA, 0.38, "", &d.descricao_codigo, false, 6.0);
+    match &d.especial {
+        None => {
+            p.linha(
+                y,
+                LINHA,
+                Some("SERVIÇO PRESTADO"),
+                &[
+                    c(1, 2, "Código de Tributação Nacional / Municipal", &d.codigo_tributacao),
+                    c(2, 3, "Código da NBS", &d.nbs),
+                    c(3, 4, "Local da Prestação / Sigla UF / País", &d.local_prestacao),
+                ],
+            );
+            y += LINHA;
+            p.celula(COL[0], y, LARGURA, 0.38, "", &d.descricao_codigo, false, 6.0);
+        }
+        Some(e) => {
+            p.linha(
+                y,
+                LINHA,
+                Some("OPERAÇÃO / FORNECIMENTO"),
+                &[
+                    c(1, 2, "Código de Tributação Nacional", &e.codigo_tributacao),
+                    c(2, 3, "Código da NBS", &d.nbs),
+                    c(3, 4, "Local da Operação / Sigla UF / País", &d.local_prestacao),
+                ],
+            );
+            y += LINHA;
+            p.celula(COL[0], y, COL[2] - COL[0], 0.38, "", &e.descricao_trib_nac, false, 6.0);
+            p.celula(COL[2], y, COL[4] - COL[2], 0.38, "", &e.descricao_nbs, false, 6.0);
+        }
+    }
     y += 0.38;
     if let Some(atividade) = &d.atividade_sn {
         p.linha(
@@ -605,14 +714,12 @@ fn servico(p: &mut Pintor, d: &Danfse, mut y: f32, altura_desc: f32) -> f32 {
         );
         y += LINHA;
     }
-    p.texto_livre(
-        y,
-        altura_desc,
-        Some("Descrição do Serviço"),
-        &d.descricao_servico,
-        None,
-        None,
-    );
+    let rotulo = if d.especial.is_some() {
+        "Descrição da Operação"
+    } else {
+        "Descrição do Serviço"
+    };
+    p.texto_livre(y, altura_desc, Some(rotulo), &d.descricao_servico, None, None);
     y += altura_desc;
     y
 }
@@ -683,6 +790,115 @@ fn tributacao_municipal(p: &mut Pintor, d: &Danfse, mut y: f32) -> f32 {
         }
     }
     y
+}
+
+/// Blocos do DANFSe Especial entre a operação e a tributação federal (Anexo II), cada um só com o
+/// grupo no XML (nota 7).
+fn blocos_especiais(p: &mut Pintor, e: &Especial, mut y: f32) -> f32 {
+    if let Some(im) = &e.imovel {
+        y = imoveis(p, im, y);
+    }
+    if let Some(bens) = &e.bens_moveis {
+        p.rotulo_bloco(COL[0], y, LARGURA, LINHA, "BENS MÓVEIS OBJETO DA OPERAÇÃO");
+        y += LINHA;
+        y = p.linha_registros(
+            y,
+            bens,
+            [
+                (0, 1, "Código NCM do(s) Bem(ns) Móvel(is)"),
+                (1, 3, "Descrição do(s) Bem(ns) Móvel(is)"),
+                (3, 4, "Quantidade do(s) Bem(ns) Móvel(is)"),
+            ],
+        );
+    }
+    if let Some(cond) = &e.condominio {
+        y = condominios(p, cond, y);
+    }
+    y
+}
+
+fn imoveis(p: &mut Pintor, im: &ImovelEspecial, mut y: f32) -> f32 {
+    p.linha(
+        y,
+        LINHA,
+        Some("IMÓVEIS OBJETO DA OPERAÇÃO"),
+        &[
+            c(1, 3, "Código IBGE / Município / Sigla UF", &im.municipio),
+            c(3, 4, "Data de Vencimento Original", &im.vencimento),
+        ],
+    );
+    y += LINHA;
+    if let Some(l) = &im.locacao {
+        p.linha(
+            y,
+            LINHA,
+            None,
+            &[
+                c(0, 1, "Percentual de Copropriedade", &l.copropriedade),
+                c(1, 2, "Valor Total da Operação com Bem Imóvel", &l.total_operacao),
+                c(
+                    2,
+                    3,
+                    "Valor Total do Desconto Incondicionado",
+                    &l.desconto_incondicionado,
+                ),
+                c(3, 4, "Valor Total do Desconto Condicionado", &l.desconto_condicionado),
+            ],
+        );
+        y += LINHA;
+    }
+    p.linha_registros(
+        y,
+        &im.unidades,
+        [(0, 3, "CIB(s) / Endereço(s)"), (3, 4, "Inscrição(ões) Imobiliária(s)")],
+    )
+}
+
+fn condominios(p: &mut Pintor, cond: &Condominio, mut y: f32) -> f32 {
+    p.rotulo_bloco(COL[0], y, COL[3] - COL[0], LINHA, "OPERAÇÕES DE CONDOMÍNIOS");
+    p.linha(
+        y,
+        LINHA,
+        None,
+        &[c(3, 4, "Data de Vencimento Original", &cond.vencimento)],
+    );
+    y += LINHA;
+    y = p.linha_registros(
+        y,
+        &cond.cobrancas,
+        [
+            (0, 1, "Tipo(s) de Cobrança"),
+            (1, 3, "Descrição do(s) Tipo(s) de Cobrança"),
+            (3, 4, "Valor da(s) Cobrança(s)"),
+        ],
+    );
+    if let Some(descontos) = &cond.descontos {
+        y = p.linha_registros(
+            y,
+            descontos,
+            [
+                (0, 1, "Tipo(s) de Desconto"),
+                (1, 3, "Descrição do(s) Tipo(s) de Desconto"),
+                (3, 4, "Valor do(s) Desconto(s)"),
+            ],
+        );
+    }
+    y
+}
+
+/// Altura dos blocos do DANFSe Especial (a mesma conta de [`blocos_especiais`]).
+fn altura_especial(e: &Especial) -> f32 {
+    let mut h = 0.0;
+    if let Some(im) = &e.imovel {
+        h += LINHA + if im.locacao.is_some() { LINHA } else { 0.0 } + altura_lista(&im.unidades);
+    }
+    if let Some(bens) = &e.bens_moveis {
+        h += LINHA + altura_lista(bens);
+    }
+    if let Some(cond) = &e.condominio {
+        h += LINHA + altura_lista(&cond.cobrancas) + cond.descontos.as_ref().map_or(0.0, altura_lista);
+    }
+    h
 }
 
 /// Tributação federal (exceto CBS).
@@ -794,12 +1010,18 @@ fn simples_nacional(p: &mut Pintor, d: &Danfse, mut y: f32) -> f32 {
 /// Valor total da NFS-e.
 fn valor_total(p: &mut Pintor, d: &Danfse, mut y: f32) -> f32 {
     let v = &d.totais;
+    // Item 3.1.5: o Especial não tem ISSQN, e o total das retenções é só o federal (`vTotalRet`).
+    let (rotulo_valor, rotulo_retencoes) = if d.especial.is_some() {
+        ("Valor da Oper. / Fornecimento", "Total das Retenções Federais")
+    } else {
+        ("Valor da Operação / Serviço", "Total das Retenções (ISSQN / Federais)")
+    };
     p.linha(
         y,
         LINHA_TOTAIS,
         Some("VALOR TOTAL DA NFS-E"),
         &[
-            c(1, 2, "Valor da Operação / Serviço", &v.servico),
+            c(1, 2, rotulo_valor, &v.servico),
             c(2, 3, "Desconto Incondicionado", &v.desconto_incondicionado),
             c(3, 4, "Desconto Condicionado", &v.desconto_condicionado),
         ],
@@ -810,7 +1032,7 @@ fn valor_total(p: &mut Pintor, d: &Danfse, mut y: f32) -> f32 {
         LINHA_TOTAIS,
         None,
         &[
-            c(0, 1, "Total das Retenções (ISSQN / Federais)", &v.retencoes),
+            c(0, 1, rotulo_retencoes, &v.retencoes),
             c(1, 2, "Valor Líquido da NFS-e", &v.liquido),
             c(2, 3, "Total do IBS/CBS", &v.total_ibs_cbs),
             Celula {
@@ -849,7 +1071,11 @@ fn desenhar(
     let mut y = inicio;
     y = partes(p, d, y);
     y = servico(p, d, y, altura_desc);
-    y = tributacao_municipal(p, d, y);
+    y = match &d.especial {
+        // Item 3.1: o Especial não tem o bloco do ISSQN nem a mensagem de não sujeição no corpo.
+        Some(e) => blocos_especiais(p, e, y),
+        None => tributacao_municipal(p, d, y),
+    };
     y = tributacao_federal(p, d, y);
     y = tributacao_ibs_cbs(p, d, y);
     y = simples_nacional(p, d, y);
@@ -897,14 +1123,9 @@ pub fn gerar_previa(
     Ok(renderizar(&d, opcoes, fontes, modo)?.0)
 }
 
-/// Desenha o DANFSe em página única e devolve o PDF com o [`Registro`] do que foi escrito.
-pub(crate) fn renderizar(
-    d: &Danfse,
-    opcoes: &Opcoes,
-    fontes: &Fontes,
-    modo: Modo,
-) -> Result<(Vec<u8>, Registro), ErroPdf> {
-    // Alturas: blocos fixos primeiro; "Descrição do Serviço" e "Informações Complementares" dividem o resto.
+/// Altura dos blocos desenhados inteiros, abaixo da identificação: tudo menos a descrição e o texto
+/// das Informações Complementares.
+fn altura_fixa(d: &Danfse, modo: Modo) -> f32 {
     let tres = 3.0 * LINHA;
     let mut fixo = 4.0 * LINHA; // prestador
     fixo += if d.tomador.is_some() { tres } else { MENSAGEM };
@@ -918,9 +1139,10 @@ pub(crate) fn renderizar(
     if d.atividade_sn.is_some() {
         fixo += LINHA;
     }
-    fixo += match &d.issqn {
-        Some(i) => LINHA * (2 + i.mostrar_regime as u8 + i.mostrar_beneficio as u8) as f32,
-        None => MENSAGEM,
+    fixo += match (&d.especial, &d.issqn) {
+        (Some(e), _) => altura_especial(e),
+        (None, Some(i)) => LINHA * (2 + i.mostrar_regime as u8 + i.mostrar_beneficio as u8) as f32,
+        (None, None) => MENSAGEM,
     };
     fixo += LINHA * (1 + d.federal.mostrar_pis_cofins as u8) as f32;
     fixo += 4.0 * LINHA + 2.0 * LINHA_TOTAIS + 0.39;
@@ -931,8 +1153,19 @@ pub(crate) fn renderizar(
     if modo != Modo::Nfse {
         fixo += RODAPE_PREVIA;
     }
+    fixo
+}
+
+/// Desenha o DANFSe em página única e devolve o PDF com o [`Registro`] do que foi escrito.
+pub(crate) fn renderizar(
+    d: &Danfse,
+    opcoes: &Opcoes,
+    fontes: &Fontes,
+    modo: Modo,
+) -> Result<(Vec<u8>, Registro), ErroPdf> {
+    // Alturas: blocos fixos primeiro; "Descrição do Serviço" e "Informações Complementares" dividem o resto.
     let inicio = 4.34;
-    let disponivel = RODAPE - inicio - fixo;
+    let disponivel = RODAPE - inicio - altura_fixa(d, modo);
     let largura_texto = LARGURA - 0.16;
     let precisa_desc = altura_texto(
         quebrar(&fontes.conteudo, 7.0, &d.descricao_servico, largura_texto).len(),

@@ -3652,6 +3652,14 @@ async fn previa_prestador_do_cadastro_e_nomes_das_tabelas() {
     assert_eq!(comp.codigo_incidencia.as_deref(), Some("3511102"));
     let descricao = nfse_core::lista_servicos::por_codigo("171901").unwrap().descricao;
     assert_eq!(comp.descricao_trib_nac.as_deref(), Some(descricao));
+    // R17 da spec 0012: a descrição da NBS vem da tabela embutida, como a do cTribNac.
+    let nbs = xml
+        .split_once("<cNBS>")
+        .and_then(|(_, r)| r.split_once("</cNBS>"))
+        .map(|(n, _)| n)
+        .expect("cNBS na DPS");
+    let descricao_nbs = nfse_core::nbs::por_codigo(nbs).unwrap().descricao;
+    assert_eq!(comp.descricao_nbs.as_deref(), Some(descricao_nbs));
     assert_eq!(comp.valores.liquido.as_deref(), Some("850.00"));
     assert_eq!(comp.gerada_em, gerada_em());
 }
@@ -3810,6 +3818,22 @@ async fn cenario_locacao(respostas: Vec<Resposta>) -> Cenario {
         }],
     });
     c
+}
+
+#[tokio::test]
+async fn previa_de_locacao_leva_o_nome_do_municipio_do_imovel() {
+    // R7 e R17 da spec 0012: o bloco de imóveis do DANFSe Especial mostra o nome do município, e a
+    // prévia só tem o nome dos municípios que estão no Complemento.
+    let mut c = cenario_locacao(vec![]).await;
+    c.pedido.imovel.as_mut().unwrap().municipio = "3304557".into();
+    let (_, comp) = c.emissor.montar_previa(&c.pedido, gerada_em()).await.unwrap();
+    assert!(
+        comp.municipios.contains(&("3304557".into(), "Rio de Janeiro".into())),
+        "{:?}",
+        comp.municipios
+    );
+    let nbs = nfse_core::nbs::por_codigo(nfse_core::locacao::NBS_RESIDENCIAL).unwrap();
+    assert_eq!(comp.descricao_nbs.as_deref(), Some(nbs.descricao));
 }
 
 fn locacao_de(pedido: &mut PedidoEmissao) -> &mut nfse_core::locacao::Locacao {

@@ -67,6 +67,11 @@ impl<C: Conector> Emissor<C> {
             Some(dps.servico.municipio_prestacao.as_str()),
             tomador.map(|e| e.municipio.as_str()),
             endereco_emit.as_ref().and_then(|e| e.codigo_municipio.as_deref()),
+            // Bloco "Imóveis Objeto da Operação" do DANFSe Especial.
+            dps.ibs_cbs
+                .as_ref()
+                .and_then(|i| i.imovel.as_ref())
+                .map(|im| im.municipio.as_str()),
         ]
         .into_iter()
         .flatten()
@@ -88,6 +93,12 @@ impl<C: Conector> Emissor<C> {
             municipios,
             codigo_incidencia,
             descricao_trib_nac: nfse_core::lista_servicos::por_codigo(&dps.servico.codigo_tributacao_nacional)
+                .map(|i| i.descricao.to_owned()),
+            descricao_nbs: dps
+                .servico
+                .nbs
+                .as_deref()
+                .and_then(nfse_core::nbs::por_codigo)
                 .map(|i| i.descricao.to_owned()),
             valores: ValoresPrevia {
                 base_calculo: Some(estimados.base_calculo.to_string()),

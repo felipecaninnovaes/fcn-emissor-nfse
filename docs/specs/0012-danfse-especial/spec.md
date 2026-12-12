@@ -1,6 +1,6 @@
 # 0012 — DANFSe Especial (NT 008 v1.03)
 
-- **Status:** aprovada <!-- rascunho | aprovada | implementada | abandonada -->
+- **Status:** implementada <!-- rascunho | aprovada | implementada | abandonada -->
 - **Autor:** Felipe
 - **Data:** 2026-12-12
 - **ADRs relacionados:** [0019](../../decisoes/0019-cadastro-de-imoveis-e-copia-na-nota.md) (cópia do imóvel na nota)
@@ -26,7 +26,7 @@ Os grupos que o Especial lê (`IBSCBS/imovel` com `gLocacao` e `gUnidImob`, `IBS
 - Canhoto (item 2.1.14): continua sem ser impresso (bloco opcional), como no padrão.
 - Os campos do Simples Nacional que ainda não estão no XSD (`regApIBSCBSSN`, `cAtvSN`, `vReceitaBrutaSN`, `gTribSN`) continuam como na spec 0010: lidos pelos nomes da NT, com traço ou linha suprimida enquanto não vierem.
 - Escolha manual do modelo pelo usuário: o modelo depende só do código da nota.
-- Mudanças no DANFSe padrão.
+- Mudanças no DANFSe padrão, salvo a regra de corte das Informações Complementares do R15.
 
 ## Requisitos
 | ID | Requisito | Prioridade |
@@ -45,7 +45,7 @@ Os grupos que o Especial lê (`IBSCBS/imovel` com `gLocacao` e `gUnidImob`, `IBS
 | R12 | Os blocos "Tributação Federal (Exceto CBS)", "Tributação IBS / CBS" e "Simples Nacional" são os do padrão, com as mesmas regras (spec 0010), inclusive a linha de PIS/COFINS só até a competência de 2026. | obrigatório |
 | R13 | "VALOR TOTAL DA NFS-E" com os rótulos do Especial: "Valor da Oper. / Fornecimento", "Desconto Incondicionado", "Desconto Condicionado", "Total das Retenções Federais" (`vTotalRet`), "Valor Líquido da NFS-e", "Total do IBS/CBS" e "Valor Líquido da NFS-e + IBS/CBS". | obrigatório |
 | R14 | As Informações Complementares do Especial seguem as do padrão: mesma ordem, totais aproximados sempre inteiros no fim, só o `xInfComp` abreviado (spec 0010). Mudam três coisas. Saem o texto da locação (imóvel, copropriedade, totais, vencimento, unidades e bens móveis) e o "Inf. Imóvel" / "Insc. Imob.", que agora estão nos blocos. Entram os ajustes da base de cada unidade, no lugar do texto da locação: "Ajustes BC Unid. N: <tipo> R$ x; <tipo> R$ y", um por unidade com `gAjusteBCLocImoveis`, de todas as unidades, inclusive as que passaram das 5 do bloco. | obrigatório |
-| R15 | O Especial cabe em uma página A4, como o padrão. Os blocos fixos são desenhados inteiros, e a Descrição da Operação e as Informações Complementares dividem o espaço que sobra, pela regra do padrão. | obrigatório |
+| R15 | O Especial cabe em uma página A4, como o padrão. Os blocos fixos são desenhados inteiros, e a Descrição da Operação e as Informações Complementares dividem o espaço que sobra, pela regra do padrão. Quando só cabe uma linha de Informações Complementares, ela leva os totais aproximados inteiros (obrigatórios, nota 10), precedidos de "... \|" quando couber; a regra vale também para o padrão. | obrigatório |
 | R16 | Marca d'água de cancelada, substituída e prévia, e as regras de substituição do item 2.5, iguais às do padrão (item 3.5). | obrigatório |
 | R17 | Na prévia, a descrição da NBS vem da tabela de NBS do `nfse-core` (pelo `Complemento`, como a descrição do código de tributação), e o que só a Sefin preenche fica com "-", como no padrão. | obrigatório |
 | R18 | `docs/fiscal.md` (seção DANFSe e locação) e `CHANGELOG.md` passam a descrever o Especial; a frase "O DANFSe Especial ... ainda não é gerado" sai. | obrigatório |
@@ -82,7 +82,7 @@ Cada critério vira pelo menos um teste.
 - XML fora do formato (números ou datas inválidos): o campo sai como veio ou com "-", sem derrubar a geração, como no padrão.
 
 ## Invariantes (o que não pode mudar)
-- O DANFSe padrão de toda nota que não seja 99.03, 99.04 ou 99.05, inclusive o texto da locação nas Informações Complementares do padrão.
+- O DANFSe padrão de toda nota que não seja 99.03, 99.04 ou 99.05, inclusive o texto da locação nas Informações Complementares do padrão, salvo a regra de corte do R15.
 - A API pública do `nfse-pdf` (`gerar_danfse`, `gerar_previa`, `Opcoes`, `Situacao`, `Complemento`), salvo os campos novos no `Complemento` que R17 exige.
 - Nada é impresso que não esteja no XML da NFS-e (item 3.1); na prévia, o que vem do `Complemento`, como hoje.
 - O DANFSe continua em uma página.
@@ -100,3 +100,5 @@ Cada critério vira pelo menos um teste.
 | Data | Mudança | Motivo |
 |---|---|---|
 | 2026-12-12 | Questões em aberto resolvidas no plano: 0,28 cm por registro e conta do pior caso | `/plan` |
+| 2026-12-12 | R15 e invariantes: com espaço para uma linha só, as Informações Complementares mostram os totais aproximados, também no padrão | Revisão: no pior caso do CA16 os totais obrigatórios sumiam |
+| 2026-12-12 | Status implementada | `/implement` |

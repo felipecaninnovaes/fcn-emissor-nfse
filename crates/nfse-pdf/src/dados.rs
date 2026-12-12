@@ -110,6 +110,76 @@ pub struct Totais {
     pub liquido_com_ibs_cbs: String,
 }
 
+/// Registros de um campo de várias linhas do DANFSe Especial (notas 5 e 6 do item 3.4.1): os
+/// primeiros, até o limite da nota, um por linha.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Registros<const N: usize> {
+    pub linhas: Vec<[String; N]>,
+    /// Há mais registros que o limite: a linha seguinte mostra "(...)".
+    pub mais: bool,
+}
+
+impl<const N: usize> Registros<N> {
+    fn de(itens: impl Iterator<Item = [String; N]>, limite: usize) -> Self {
+        let mut linhas: Vec<[String; N]> = itens.take(limite + 1).collect();
+        let mais = linhas.len() > limite;
+        linhas.truncate(limite);
+        Self { linhas, mais }
+    }
+}
+
+/// Nota 5: até 5 unidades imobiliárias, cobranças ou descontos.
+const REGISTROS_NOTA_5: usize = 5;
+/// Nota 6: até 10 bens móveis.
+const REGISTROS_NOTA_6: usize = 10;
+
+/// Linha de `gLocacao` no bloco "Imóveis Objeto da Operação".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocacaoImovel {
+    pub copropriedade: String,
+    pub total_operacao: String,
+    pub desconto_incondicionado: String,
+    pub desconto_condicionado: String,
+}
+
+/// Bloco "Imóveis Objeto da Operação" (grupo `IBSCBS/imovel` da DPS).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImovelEspecial {
+    /// "3304557 / Rio de Janeiro / RJ".
+    pub municipio: String,
+    pub vencimento: String,
+    /// `None` sem `gLocacao` (condomínio) ou sem nenhum dos quatro campos: a linha some (nota 7).
+    pub locacao: Option<LocacaoImovel>,
+    /// (CIB ou endereço, inscrição imobiliária); vazio sem `gUnidImob`.
+    pub unidades: Registros<2>,
+}
+
+/// Bloco "Operações de Condomínios" (grupo `IBSCBS/condominios`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Condominio {
+    pub vencimento: String,
+    /// (tipo, descrição, valor).
+    pub cobrancas: Registros<3>,
+    /// (tipo, descrição, valor); `None` sem `gDesconto`.
+    pub descontos: Option<Registros<3>>,
+}
+
+/// O que só o DANFSe Especial (NT 008 v1.03, seção 3 e Anexo II) mostra: notas de locação de
+/// imóveis (99.03), de bens móveis (99.04) e de condomínios (99.05).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Especial {
+    /// Só o código nacional (`nn.nn.nn`), sem o municipal.
+    pub codigo_tributacao: String,
+    /// `xTribNac`.
+    pub descricao_trib_nac: String,
+    /// `xNBS`.
+    pub descricao_nbs: String,
+    pub imovel: Option<ImovelEspecial>,
+    /// (NCM, descrição, quantidade); `None` sem `bensMoveis`.
+    pub bens_moveis: Option<Registros<3>>,
+    pub condominio: Option<Condominio>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Danfse {
     pub homologacao: bool,
@@ -161,6 +231,8 @@ pub struct Danfse {
     /// `xInfComp` como está no começo das Informações Complementares ("Inf. Cont.: ..."): é o único
     /// campo que pode ser abreviado se o texto não couber (NT 008 v1.03).
     pub inf_cont: Option<String>,
+    /// `Some`: a nota sai no DANFSe Especial ([`e_especial`]).
+    pub especial: Option<Especial>,
 }
 
 // ---------- navegação no XML ----------
@@ -324,6 +396,14 @@ fn nbs(v: &str) -> String {
     }
 }
 
+fn ncm(v: &str) -> String {
+    if digitos(v, 8) {
+        format!("{}.{}.{}", &v[..4], &v[4..6], &v[6..])
+    } else {
+        v.to_owned()
+    }
+}
+
 fn descricao(opcoes: &[(&str, &str)], valor: Option<&str>) -> Option<String> {
     let v = valor?;
     Some(
@@ -396,6 +476,8 @@ pub struct Complemento {
     /// Código IBGE do município de incidência do ISSQN.
     pub codigo_incidencia: Option<String>,
     pub descricao_trib_nac: Option<String>,
+    /// Descrição do `cNBS` (o `xNBS` que a Sefin preencheria), para o DANFSe Especial.
+    pub descricao_nbs: Option<String>,
     pub valores: ValoresPrevia,
     pub gerada_em: chrono::NaiveDateTime,
 }
@@ -413,6 +495,9 @@ struct Sefin<'a, 'i> {
     municipios: Vec<(String, String)>,
     /// `xTribMun` ou, na falta, `xTribNac`.
     x_trib: Option<String>,
+    /// Só o `xTribNac`, para o DANFSe Especial.
+    x_trib_nac: Option<String>,
+    x_nbs: Option<String>,
     v_bc: Option<String>,
     p_aliq_aplic: Option<String>,
     v_issqn: Option<String>,
@@ -463,6 +548,8 @@ fn sefin_da_nfse<'a, 'i>(inf: Node<'a, 'i>, dps: Node<'a, 'i>) -> Sefin<'a, 'i> 
         c_loc_incid: t(&["cLocIncid"]),
         municipios,
         x_trib: t(&["xTribMun"]).or_else(|| t(&["xTribNac"])),
+        x_trib_nac: t(&["xTribNac"]),
+        x_nbs: t(&["xNBS"]),
         v_bc: v("vBC"),
         p_aliq_aplic: v("pAliqAplic"),
         v_issqn: v("vISSQN"),
@@ -493,6 +580,8 @@ fn sefin_da_previa<'a, 'i>(dps: Node<'a, 'i>, c: &Complemento) -> Sefin<'a, 'i> 
         c_loc_incid: c.codigo_incidencia.clone(),
         municipios: c.municipios.clone(),
         x_trib: c.descricao_trib_nac.clone(),
+        x_trib_nac: c.descricao_trib_nac.clone(),
+        x_nbs: c.descricao_nbs.clone(),
         v_bc: c.valores.base_calculo.clone(),
         p_aliq_aplic: c.valores.aliquota.clone(),
         v_issqn: c.valores.iss_apurado.clone(),
@@ -521,6 +610,16 @@ impl Municipios<'_> {
             Some((_, nome)) => format!("{nome} / {uf}"),
             None => format!("{codigo} / {uf}"),
         }
+    }
+
+    /// "3304557 / Rio de Janeiro / RJ"; nome ou UF desconhecidos saem com traço.
+    fn codigo_nome_uf(&self, codigo: &str) -> String {
+        let nome = self
+            .conhecidos
+            .iter()
+            .find(|(c, _)| c == codigo)
+            .map_or(TRACO, |(_, n)| n.as_str());
+        format!("{codigo} / {nome} / {}", uf_do_ibge(codigo).unwrap_or(TRACO))
     }
 }
 
@@ -671,6 +770,17 @@ const AJUSTE_LOCACAO: &[(&str, &str)] = &[
     ("04", "Redutor social"),
     ("99", "Outros"),
 ];
+/// `tpCobranca` do grupo `condominios` (NT 009).
+const TP_COBRANCA: &[(&str, &str)] = &[
+    ("01", "Condomínio Ordinário"),
+    ("02", "Condomínio Privativo"),
+    ("03", "Fundo de Promoção e Propaganda (FPP)"),
+    ("04", "Impostos e Taxas"),
+    ("05", "Fundo de Reserva"),
+    ("99", "Outra Cobrança"),
+];
+/// `tpDesconto` do grupo `condominios` (NT 009).
+const TP_DESCONTO: &[(&str, &str)] = &[("1", "Desconto Incondicionado"), ("2", "Desconto Condicionado")];
 const SIMPLES: &[(&str, &str)] = &[
     ("1", "Não Optante"),
     ("2", "Optante - Microempreendedor Individual (MEI)"),
@@ -829,7 +939,9 @@ fn montar(dps: Node, sefin: &Sefin) -> Result<Danfse, ErroDados> {
         None if tomador.is_some() => Destinatario::ProprioTomador,
         None => Destinatario::NaoIdentificado,
     };
-    let (informacoes_complementares, totais_tributos, inf_cont) = complementares(dps, sefin, &municipios);
+    let especial = e_especial(c_trib_nac).then(|| especial(c_trib_nac, ibscbs_dps, sefin, &municipios));
+    let (informacoes_complementares, totais_tributos, inf_cont) =
+        complementares(dps, sefin, &municipios, especial.is_some());
 
     let tp_amb = txt(dps, &["tpAmb"]);
     Ok(Danfse {
@@ -889,7 +1001,90 @@ fn montar(dps: Node, sefin: &Sefin) -> Result<Danfse, ErroDados> {
         informacoes_complementares,
         totais_tributos,
         inf_cont,
+        especial,
     })
+}
+
+/// NFS-e dos novos fatos geradores do IBS/CBS, que sai no DANFSe Especial (NT 008 v1.03, seção 3):
+/// locação de imóveis (99.03), de bens móveis (99.04) e condomínios (99.05).
+fn e_especial(c_trib_nac: Option<&str>) -> bool {
+    c_trib_nac.is_some_and(|c| ["9903", "9904", "9905"].iter().any(|p| c.starts_with(p)))
+}
+
+fn especial(c_trib_nac: Option<&str>, ibscbs_dps: Option<Node>, sefin: &Sefin, municipios: &Municipios) -> Especial {
+    Especial {
+        codigo_tributacao: ou_traco(c_trib_nac.map(codigo_trib_nac)),
+        descricao_trib_nac: ou_traco(sefin.x_trib_nac.as_deref().map(|d| limitar(d, 80))),
+        descricao_nbs: ou_traco(sefin.x_nbs.as_deref().map(|d| limitar(d, 80))),
+        imovel: ibscbs_dps
+            .and_then(|i| filho(i, "imovel"))
+            .map(|im| imovel_especial(im, municipios)),
+        bens_moveis: ibscbs_dps.and_then(bens_moveis),
+        condominio: ibscbs_dps.and_then(|i| filho(i, "condominios")).map(condominio),
+    }
+}
+
+fn imovel_especial(im: Node, municipios: &Municipios) -> ImovelEspecial {
+    let loc = filho(im, "gLocacao");
+    let campo = |t: &str| loc.and_then(|l| txt(l, &[t]));
+    let campos = ["pCopropriedade", "vTotOper", "vDescIncondTot", "vDescCondTot"];
+    let locacao = campos.iter().any(|c| campo(c).is_some()).then(|| LocacaoImovel {
+        copropriedade: ou_traco(campo("pCopropriedade").map(percentual)),
+        total_operacao: ou_traco(campo("vTotOper").map(moeda)),
+        desconto_incondicionado: ou_traco(campo("vDescIncondTot").map(moeda)),
+        desconto_condicionado: ou_traco(campo("vDescCondTot").map(moeda)),
+    });
+    let unidades = im.children().filter(|n| n.has_tag_name("gUnidImob")).map(|u| {
+        // O XSD tem CIB ou endereço; se vierem os dois, vale o CIB.
+        let identificacao = txt(u, &["cCIB"]).map(str::to_owned).or_else(|| {
+            let end = filho(u, "end")?;
+            let cep_texto = txt(end, &["CEP"]).map(|c| format!("CEP {}", cep(c)));
+            juntar_endereco([endereco_texto(end).as_deref(), cep_texto.as_deref()])
+        });
+        [
+            ou_traco(identificacao.map(|i| limitar(&i, 80))),
+            ou_traco(txt(u, &["inscImobFisc"]).map(|i| limitar(i, 40))),
+        ]
+    });
+    ImovelEspecial {
+        municipio: ou_traco(txt(im, &["cMun"]).map(|c| limitar(&municipios.codigo_nome_uf(c), 46))),
+        vencimento: ou_traco(campo("dVencOrig").map(data)),
+        locacao,
+        unidades: Registros::de(unidades, REGISTROS_NOTA_5),
+    }
+}
+
+fn bens_moveis(ibscbs: Node) -> Option<Registros<3>> {
+    let mut bens = ibscbs.children().filter(|n| n.has_tag_name("bensMoveis")).peekable();
+    bens.peek()?;
+    let linhas = bens.map(|b| {
+        [
+            ou_traco(txt(b, &["cNCMBemMovel"]).map(ncm)),
+            ou_traco(txt(b, &["xNCMBemMovel"]).map(|d| limitar(d, 80))),
+            ou_traco(txt(b, &["qtdNCMBemMovel"]).map(str::to_owned)),
+        ]
+    });
+    Some(Registros::de(linhas, REGISTROS_NOTA_6))
+}
+
+fn condominio(cond: Node) -> Condominio {
+    let registros =
+        |grupo: &'static str, tabela: &'static [(&'static str, &'static str)], [tp, x, v]: [&'static str; 3]| {
+            let linhas = cond.children().filter(move |n| n.has_tag_name(grupo)).map(move |g| {
+                [
+                    ou_traco(descricao(tabela, txt(g, &[tp])).map(|d| limitar(&d, 40))),
+                    ou_traco(txt(g, &[x]).map(|d| limitar(d, 80))),
+                    ou_traco(txt(g, &[v]).map(moeda)),
+                ]
+            });
+            Registros::de(linhas, REGISTROS_NOTA_5)
+        };
+    Condominio {
+        vencimento: ou_traco(txt(cond, &["dVencOrig"]).map(data)),
+        cobrancas: registros("gCobranca", TP_COBRANCA, ["tpCobranca", "xTpCobranca", "vCobranca"]),
+        descontos: filho(cond, "gDesconto")
+            .map(|_| registros("gDesconto", TP_DESCONTO, ["tpDesconto", "xTpDesconto", "vDesconto"])),
+    }
 }
 
 fn municipio_cabecalho(dps: Node, c_trib_nac: Option<&str>, sefin: &Sefin) -> Option<String> {
@@ -1169,8 +1364,16 @@ fn unidade(u: Node) -> String {
     if let Some(insc) = txt(u, &["inscImobFisc"]) {
         itens.push(format!("Insc. Imob. {insc}"));
     }
-    let ajustes: Vec<String> = u
-        .children()
+    let ajustes = ajustes_da_unidade(u);
+    if !ajustes.is_empty() {
+        itens.push(format!("Ajustes: {}", ajustes.join("; ")));
+    }
+    itens.join(", ")
+}
+
+/// Ajustes da base de uma `gUnidImob` ("<tipo> R$ x"): o tipo pela descrição do 99 ou pela tabela.
+fn ajustes_da_unidade(u: Node) -> Vec<String> {
+    u.children()
         .filter(|n| n.has_tag_name("gAjusteBCLocImoveis"))
         .map(|a| {
             let tipo = txt(a, &["xTpAjusteBCLocImoveis"])
@@ -1182,20 +1385,40 @@ fn unidade(u: Node) -> String {
                 txt(a, &["vAjusteBCLocImoveis"]).map_or(TRACO.to_owned(), moeda)
             )
         })
-        .collect();
-    if !ajustes.is_empty() {
-        itens.push(format!("Ajustes: {}", ajustes.join("; ")));
-    }
-    itens.join(", ")
+        .collect()
+}
+
+/// DANFSe Especial (R14 da spec 0012): os ajustes da base de cada unidade, de todas elas, que o
+/// bloco de imóveis não mostra.
+fn ajustes_das_unidades(ibscbs: Node) -> Vec<(String, String)> {
+    filho(ibscbs, "imovel")
+        .into_iter()
+        .flat_map(|im| im.children().filter(|n| n.has_tag_name("gUnidImob")))
+        .enumerate()
+        .filter_map(|(i, u)| {
+            let ajustes = ajustes_da_unidade(u);
+            (!ajustes.is_empty()).then(|| (format!("Ajustes BC Unid. {}:", i + 1), ajustes.join("; ")))
+        })
+        .collect()
 }
 
 /// Texto das Informações Complementares, os totais aproximados que o encerram e o `xInfComp` como
-/// ficou no texto.
-fn complementares(dps: Node, sefin: &Sefin, municipios: &Municipios) -> (String, String, Option<String>) {
+/// ficou no texto. No DANFSe Especial, o imóvel e os bens móveis estão nos blocos próprios; ficam
+/// só os ajustes da base das unidades.
+fn complementares(
+    dps: Node,
+    sefin: &Sefin,
+    municipios: &Municipios,
+    especial: bool,
+) -> (String, String, Option<String>) {
     let serv = filho(dps, "serv");
     let ibscbs_dps = filho(dps, "IBSCBS");
     let info = serv.and_then(|s| filho(s, "infoCompl"));
-    let locacao = ibscbs_dps.map(|i| locacao(i, municipios)).unwrap_or_default();
+    let locacao = match ibscbs_dps {
+        Some(i) if especial => ajustes_das_unidades(i),
+        Some(i) => locacao(i, municipios),
+        None => Vec::new(),
+    };
     let mut partes: Vec<String> = Vec::new();
     let mut add = |rotulo: &str, v: Option<&str>| {
         if let Some(v) = v {
@@ -1220,7 +1443,7 @@ fn complementares(dps: Node, sefin: &Sefin, municipios: &Municipios) -> (String,
     // CIB, CEP e inscrição direto no `imovel`; no XSD v1.02 eles ficam em cada `gUnidImob`.
     let imoveis: Vec<Node> = ibscbs_dps
         .and_then(|i| filho(i, "imovel"))
-        .filter(|im| filho(*im, "gLocacao").is_none())
+        .filter(|im| !especial && filho(*im, "gLocacao").is_none())
         .map(|im| {
             std::iter::once(im)
                 .chain(im.children().filter(|n| n.has_tag_name("gUnidImob")))
@@ -1380,6 +1603,7 @@ pub(crate) mod testes {
             ],
             codigo_incidencia: Some("3511102".into()),
             descricao_trib_nac: Some("Contabilidade, inclusive serviços técnicos e auxiliares.".into()),
+            descricao_nbs: Some("Serviços de contabilidade".into()),
             valores: ValoresPrevia {
                 base_calculo: Some("1.00".into()),
                 aliquota: Some("2.00".into()),
@@ -1508,6 +1732,8 @@ pub(crate) mod testes {
         assert_eq!(data_hora("2026-10-07T14:05:05-03:00"), "07/10/2026 14:05:05");
         assert_eq!(codigo_trib_nac("171901"), "17.19.01");
         assert_eq!(nbs("113022100"), "1.1302.21.00");
+        assert_eq!(ncm("87032100"), "8703.21.00");
+        assert_eq!(ncm("8703"), "8703");
         assert_eq!(uf_do_ibge("3511102"), Some("SP"));
         assert_eq!(limitar("abcdef", 5), "ab...");
         assert_eq!(centavos("-1.50"), Some(-150));
