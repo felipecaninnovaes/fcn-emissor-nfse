@@ -13,3 +13,4 @@ Uma pasta por mudança: `NNNN-slug/` com `spec.md` (o quê/por quê), `plan.md` 
 | [0009](0009-exportacao-receita-saude/spec.md) | Exportação para o Receita Saúde (Carnê-Leão) | implementada |
 | [0010](0010-danfse-nt-008-v1-03/spec.md) | DANFSe padrão na NT 008 v1.03 | implementada |
 | [0011](0011-reformulacao-das-configuracoes/spec.md) | Reformulação da tela de Configurações | implementada |
+| [0012](0012-danfse-especial/spec.md) | DANFSe Especial (NT 008 v1.03) | aprovada |
