@@ -93,9 +93,10 @@ Cada critério vira pelo menos um teste.
 - Repositório público: os XMLs de teste são fictícios (CIB, inscrições e nomes inventados).
 
 ## Questões em aberto
-- [ ] Altura da linha de cada registro nos blocos de várias linhas (unidades, bens, cobranças, descontos). O item 3.4.1 só dá a altura mínima da linha (0,63 cm); o exemplo da nota 5 sugere uma linha de texto por registro. Proposta: 0,30 cm por registro (a `ENTRELINHA` do padrão) mais o rótulo, decidida no plano com o PDF de exemplo.
-- [ ] A NT não diz o que fazer quando os blocos fixos, no limite (99 unidades, 20 cobranças), não deixam espaço para a Descrição da Operação. Com os limites das notas 5 e 6 (5 e 10 registros), o pior caso calculado cabe; o plano confere a conta.
+- [x] Altura da linha de cada registro nos blocos de várias linhas (unidades, bens, cobranças, descontos). O item 3.4.1 só dá a altura mínima da linha (0,63 cm); o exemplo da nota 5 sugere uma linha de texto por registro. Proposta: 0,30 cm por registro (a `ENTRELINHA` do padrão) mais o rótulo, decidida no plano com o PDF de exemplo. **Resolvida no [plano](plan.md): 0,28 cm por registro**, porque com 0,30 o pior caso do CA16 não deixa espaço para a Descrição da Operação.
+- [x] A NT não diz o que fazer quando os blocos fixos, no limite (99 unidades, 20 cobranças), não deixam espaço para a Descrição da Operação. Com os limites das notas 5 e 6 (5 e 10 registros), o pior caso calculado cabe; o plano confere a conta. **Resolvida no [plano](plan.md):** com 0,28 cm por registro, o pior caso válido cabe; combinações que a Sefin recusa ficam como risco.
 
 ## Histórico de mudanças
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-12 | Questões em aberto resolvidas no plano: 0,28 cm por registro e conta do pior caso | `/plan` |
