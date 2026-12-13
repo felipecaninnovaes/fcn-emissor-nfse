@@ -72,7 +72,9 @@ jobs:
           targets: ${{ matrix.alvo }}
       # Antes do cache: com um cargo-binstall antigo restaurado em ~/.cargo/bin, o install-action
       # tenta "atualizar" apagando um arquivo que não existe e o job falha (macOS, v1.11.0).
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2
+      # Pelo menos a v2.91.1: a imagem do Windows deixou de trazer o unzip, e as versões anteriores
+      # falham com "unzip: command not found"; desta em diante o action usa o 7z (v1.24.0).
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-binstall
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
