@@ -2,6 +2,9 @@
 //! em `.app`, e o Finder passa a tratar a pasta como pacote de aplicativo. Lá usamos o nome sem o
 //! sufixo e movemos para ele, na primeira execução, o que já existia na pasta antiga
 //! ([ADR 0014](../../../docs/decisoes/0014-pasta-de-dados-no-macos.md)).
+//!
+//! O build de desenvolvimento (`cargo run`, `just run`) usa uma pasta própria, para não abrir o
+//! banco do aplicativo instalado na mesma máquina.
 
 use std::io;
 #[cfg(any(target_os = "macos", test))]
@@ -12,8 +15,23 @@ use std::path::PathBuf;
 #[cfg(any(target_os = "macos", test))]
 const NOME_MACOS: &str = "br.emissor-nfse";
 
+/// Build de desenvolvimento (com `debug_assertions`): pasta de dados, pasta das notas e título da
+/// janela próprios. O instalador é compilado em release e não é afetado.
+pub const DESENVOLVIMENTO: bool = cfg!(debug_assertions);
+
+/// Nome da pasta de dados do build de desenvolvimento, ao lado da do aplicativo instalado.
+const NOME_DESENVOLVIMENTO: &str = "br.emissor-nfse.dev";
+
 /// Pasta de dados a usar, a partir da que o Tauri sugere (`app_data_dir()`).
 pub fn resolver(padrao: PathBuf) -> io::Result<PathBuf> {
+    resolver_em(padrao, DESENVOLVIMENTO)
+}
+
+fn resolver_em(padrao: PathBuf, desenvolvimento: bool) -> io::Result<PathBuf> {
+    // Antes da migração do macOS: o build de desenvolvimento não mexe na pasta do instalado.
+    if desenvolvimento {
+        return Ok(padrao.with_file_name(NOME_DESENVOLVIMENTO));
+    }
     #[cfg(target_os = "macos")]
     {
         let nova = padrao.with_file_name(NOME_MACOS);
@@ -126,6 +144,27 @@ mod testes {
         assert!(!nova.join(tauri_plugin_window_state::DEFAULT_FILENAME).exists());
         assert!(nova.join("emissor.db").exists());
         std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn desenvolvimento_usa_pasta_propria_sem_tocar_na_do_instalado() {
+        let base = pasta_temporaria();
+        let instalado = base.join("br.emissor-nfse.app");
+        std::fs::create_dir_all(&instalado).unwrap();
+        std::fs::write(instalado.join("emissor.db"), b"producao").unwrap();
+
+        let dados = resolver_em(instalado.clone(), true).unwrap();
+
+        assert_eq!(dados, base.join(NOME_DESENVOLVIMENTO));
+        assert_eq!(std::fs::read(instalado.join("emissor.db")).unwrap(), b"producao");
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn release_usa_a_pasta_do_tauri() {
+        let padrao = PathBuf::from("/dados/br.emissor-nfse.app");
+        assert_eq!(resolver_em(padrao.clone(), false).unwrap(), padrao);
     }
 
     #[test]

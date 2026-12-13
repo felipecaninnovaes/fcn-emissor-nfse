@@ -38,6 +38,8 @@ A toolchain fica em `.devbox/virtenv/rustup`. O `compose.yaml` da raiz é só de
 cargo run -p emissor-nfse
 ```
 
+O app aberto assim (build de debug, como `just run` e `devbox run run`) não usa o banco do aplicativo instalado: a pasta de dados é `br.emissor-nfse.dev` em vez de `br.emissor-nfse.app`, ao lado dela (no Linux, `~/.local/share/br.emissor-nfse.dev/`), a pasta padrão das notas é `Documentos/NFS-e-dev` e o título da janela termina em "DESENVOLVIMENTO" (`pasta_dados::DESENVOLVIMENTO` em `crates/app/src/pasta_dados.rs`). Na primeira abertura ele cria um cofre novo. Para testar com dados de verdade, copie `emissor.db` e `emissor.cofre` juntos para a pasta de desenvolvimento, de preferência a partir de um backup. O tamanho e a posição da janela continuam compartilhados com o instalado.
+
 ```bash
 cargo test --workspace
 ```

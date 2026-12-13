@@ -19,7 +19,7 @@ Tabela `configuracao` (chave → valor), lida e gravada por `Banco::configuracao
 
 | Chave | Padrão | Conteúdo |
 | --- | --- | --- |
-| `pasta_saida` | `<USERPROFILE ou HOME>/Documents/NFS-e`; no Linux, a pasta de documentos do XDG (`~/Documentos/NFS-e` em português), a não ser que `~/Documents/NFS-e` já exista; no Linux, o padrão é gravado no banco na primeira abertura, para não mudar se a outra pasta aparecer depois | Pasta onde XML e PDF são gravados; alterada em Configurações → Geral, que oferece mover os arquivos da pasta anterior (`crates/app/src/pasta_saida.rs`). É o único caminho de arquivo guardado no banco: o de cada nota é montado a partir dela |
+| `pasta_saida` | `<USERPROFILE ou HOME>/Documents/NFS-e`; no Linux, a pasta de documentos do XDG (`~/Documentos/NFS-e` em português), a não ser que `~/Documents/NFS-e` já exista; no Linux, o padrão é gravado no banco na primeira abertura, para não mudar se a outra pasta aparecer depois; no build de desenvolvimento, `NFS-e-dev` no lugar de `NFS-e` | Pasta onde XML e PDF são gravados; alterada em Configurações → Geral, que oferece mover os arquivos da pasta anterior (`crates/app/src/pasta_saida.rs`). É o único caminho de arquivo guardado no banco: o de cada nota é montado a partir dela |
 | `smtp` | — | JSON com servidor, porta, segurança, usuário, remetente, nome do remetente, assunto, corpo e envio automático depois da emissão |
 | `smtp_senha` | — | Senha do SMTP, cifrada com a chave do cofre (hexadecimal) |
 | `backup_pasta` | — | Pasta do backup cifrado; vazia desliga o backup automático |
@@ -29,7 +29,7 @@ Tabela `configuracao` (chave → valor), lida e gravada por `Banco::configuracao
 
 | O quê | Onde |
 | --- | --- |
-| Banco | `app_data_dir()/emissor.db`, cifrado com SQLCipher, com identificador `br.emissor-nfse.app`. No Windows, `%APPDATA%\br.emissor-nfse.app\`; no Linux, `~/.local/share/br.emissor-nfse.app/`; no macOS, `~/Library/Application Support/br.emissor-nfse/` (sem o `.app`, que o Finder trata como pacote; os dados da pasta antiga são movidos na primeira execução, [ADR 0014](decisoes/0014-pasta-de-dados-no-macos.md)) |
+| Banco | `app_data_dir()/emissor.db`, cifrado com SQLCipher, com identificador `br.emissor-nfse.app`. No Windows, `%APPDATA%\br.emissor-nfse.app\`; no Linux, `~/.local/share/br.emissor-nfse.app/`; no macOS, `~/Library/Application Support/br.emissor-nfse/` (sem o `.app`, que o Finder trata como pacote; os dados da pasta antiga são movidos na primeira execução, [ADR 0014](decisoes/0014-pasta-de-dados-no-macos.md)). O build de desenvolvimento (`cargo run`) usa `br.emissor-nfse.dev` no mesmo lugar, para não abrir o banco do instalado ([desenvolvimento](desenvolvimento.md#comandos-do-dia-a-dia)) |
 | Cabeçalho do cofre | `emissor.cofre`, ao lado do banco: sal, parâmetros do Argon2 e verificador da senha mestra (sem segredo). O banco não abre sem ele; copiar sempre os dois arquivos |
 | Aparência | `aparencia.json`, ao lado do banco: `zoom` (`0.9`, `1`, `1.1`, `1.25`, `1.4` ou `1.5`) e `densidade` (`auto`, `confortavel` ou `compacta`; a automática fica compacta em janelas com menos de 700 px de altura). Fica fora do banco porque é lida antes da senha mestra |
 | Tamanho e posição da janela | `app_config_dir()`, arquivo do plugin `window-state`. Na primeira abertura a janela ocupa 90% da área útil do monitor |

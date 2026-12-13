@@ -14,16 +14,24 @@ pub(crate) fn texto<E: std::fmt::Display>(e: E) -> String {
 
 pub(crate) const CHAVE_PASTA: &str = "pasta_saida";
 
+/// Nome da pasta padrão das notas, dentro de Documentos. O build de desenvolvimento usa outra, para
+/// os XML e PDF de teste não caírem junto com os do aplicativo instalado.
+const NOME_PASTA_PADRAO: &str = if crate::pasta_dados::DESENVOLVIMENTO {
+    "NFS-e-dev"
+} else {
+    "NFS-e"
+};
+
 /// Pasta padrão: Documentos\NFS-e do usuário.
 fn pasta_padrao() -> PathBuf {
     let base = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    let fixa = base.join("Documents").join("NFS-e");
+    let fixa = base.join("Documents").join(NOME_PASTA_PADRAO);
     #[cfg(target_os = "linux")]
     {
-        escolher_pasta_linux(fixa, dirs::document_dir())
+        escolher_pasta_linux(fixa, dirs::document_dir(), NOME_PASTA_PADRAO)
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -35,11 +43,11 @@ fn pasta_padrao() -> PathBuf {
 /// (`xdg-user-dir DOCUMENTS`). Quem já tem notas em `~/Documents/NFS-e` continua nela: o
 /// caminho do XML e do PDF é montado a partir da pasta, e trocá-la esconderia as notas antigas.
 #[cfg(target_os = "linux")]
-fn escolher_pasta_linux(fixa: PathBuf, documentos: Option<PathBuf>) -> PathBuf {
+fn escolher_pasta_linux(fixa: PathBuf, documentos: Option<PathBuf>, nome: &str) -> PathBuf {
     if fixa.is_dir() {
         return fixa;
     }
-    documentos.map(|d| d.join("NFS-e")).unwrap_or(fixa)
+    documentos.map(|d| d.join(nome)).unwrap_or(fixa)
 }
 
 /// No Linux, grava no banco a pasta padrão na primeira abertura sem pasta configurada. Ela depende
@@ -163,7 +171,7 @@ mod testes {
         let fixa = base.join("Documents").join("NFS-e");
         let documentos = base.join("Documentos");
         assert_eq!(
-            escolher_pasta_linux(fixa, Some(documentos.clone())),
+            escolher_pasta_linux(fixa, Some(documentos.clone()), "NFS-e"),
             documentos.join("NFS-e")
         );
     }
@@ -173,13 +181,16 @@ mod testes {
         let base = pasta_temporaria("antiga");
         let fixa = base.join("Documents").join("NFS-e");
         std::fs::create_dir_all(&fixa).unwrap();
-        assert_eq!(escolher_pasta_linux(fixa.clone(), Some(base.join("Documentos"))), fixa);
+        assert_eq!(
+            escolher_pasta_linux(fixa.clone(), Some(base.join("Documentos")), "NFS-e"),
+            fixa
+        );
     }
 
     #[test]
     fn sem_xdg_usa_documents() {
         let base = pasta_temporaria("sem-xdg");
         let fixa = base.join("Documents").join("NFS-e");
-        assert_eq!(escolher_pasta_linux(fixa.clone(), None), fixa);
+        assert_eq!(escolher_pasta_linux(fixa.clone(), None, "NFS-e"), fixa);
     }
 }
