@@ -4,6 +4,7 @@ import { $, $$, chamar, esc, estado, formatarDocumento, invoke, moeda, percentua
 import { acoesLinha, linhaVazia } from "./tabela.js";
 import { ErroCampo, FORMATOS, abrirDialogo, confirmar, preencherForm } from "./formularios.js";
 import { descreverMunicipio, ligarBuscaTomador, ligarCampoMunicipio, mostrarTomadorEscolhido } from "./componentes.js";
+import { atualizarMenuImoveis } from "./navegacao.js";
 
 /** Limite de unidades imobiliárias por imóvel (`gUnidImob`, R2). */
 const MAX_UNIDADES = 99;
@@ -17,6 +18,7 @@ export async function carregarImoveis() {
     return;
   }
   imoveisCarregados = await invoke("listar_imoveis", { empresaId: estado.empresa.id });
+  atualizarMenuImoveis({ temImovel: imoveisCarregados.length > 0 });
   corpo.innerHTML = imoveisCarregados.length
     ? imoveisCarregados
         .map(

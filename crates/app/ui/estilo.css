@@ -163,6 +163,17 @@ nav .rodape { margin-top: 0; }
   font-weight: 600; letter-spacing: 0.06em;
 }
 .menu-recolhido .nav-alternar { font-size: 1rem; }
+/* grupos do menu (spec 0013); recolhido, o título vira um fio e fica só para o leitor de tela */
+.nav-grupo { display: flex; flex-direction: column; gap: 2px; }
+.nav-grupo + .nav-grupo { margin-top: var(--espaco-3); }
+.nav-titulo {
+  margin: 0; padding: 0 calc(0.75rem * var(--densidade)) var(--espaco-1); font-family: var(--font-condensed);
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-suave);
+}
+.menu-recolhido .nav-titulo {
+  position: relative; height: 0; padding: 0; margin: 0 var(--espaco-2) var(--espaco-1); overflow: hidden;
+  border-top: 1px solid var(--fio-forte); color: transparent;
+}
 .conteudo { padding: var(--espaco-6); overflow: auto; flex: 1; }
 .conteudo > section { max-width: var(--largura-conteudo); }
 

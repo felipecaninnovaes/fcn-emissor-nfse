@@ -46,6 +46,25 @@ export function irPara(destino, focar = false) {
   carregar?.().catch((e) => toast(String(e), true));
 }
 
+/** A tela está no menu (Imóveis some para a empresa que não aluga imóvel; spec 0013). */
+export const telaDisponivel = (tela) => {
+  const b = $(`nav button[data-tela="${tela}"]`);
+  return !!b && !b.hidden;
+};
+
+/** A empresa escolhida tem imóvel ativo; vem de `listar_imoveis` ao trocar de empresa e da tela Imóveis. */
+let empresaTemImovel = false;
+
+/**
+ * Mostra Imóveis no menu quando a empresa tem serviço de locação de imóvel ou imóvel cadastrado.
+ * `temImovel` atualiza o que se sabe dos imóveis; sem ele, recalcula só pelos serviços.
+ */
+export function atualizarMenuImoveis({ temImovel } = {}) {
+  if (temImovel !== undefined) empresaTemImovel = temImovel;
+  const locacao = (estado.servicos ?? []).some((s) => s.locacao === "imovel");
+  $('nav button[data-tela="imoveis"]').hidden = !estado.empresa || !(empresaTemImovel || locacao);
+}
+
 const telaVisivel = () => $$("section[data-tela]").find((s) => !s.hidden)?.dataset.tela;
 
 /**
@@ -147,6 +166,7 @@ async function trocarEmpresa(empresa) {
     info.textContent = "";
     estado.servicos = [];
     renderizarServicosEmitir();
+    atualizarMenuImoveis({ temImovel: false });
     return;
   }
   gravarPreferencia("empresa", empresa.id);
@@ -186,9 +206,16 @@ async function trocarEmpresa(empresa) {
   } else {
     descartarRevisao();
   }
-  estado.servicos = await invoke("listar_servicos", { empresaId: empresa.id });
+  // Falha na lista de imóveis não impede a troca: Imóveis no menu fica só pelos serviços.
+  const imoveis = invoke("listar_imoveis", { empresaId: empresa.id }).catch(() => []);
+  try {
+    estado.servicos = await invoke("listar_servicos", { empresaId: empresa.id });
+  } finally {
+    atualizarMenuImoveis({ temImovel: (await imoveis).length > 0 });
+  }
   renderizarServicosEmitir();
-  // Recarrega a tela visível com a nova empresa.
-  const visivel = $$("section[data-tela]").find((s) => !s.hidden)?.dataset.tela;
-  if (visivel && visivel !== "emitir" && visivel !== "empresas") irPara(visivel);
+  // Recarrega a tela visível com a nova empresa; Imóveis escondido para ela leva a Emitir nota.
+  const visivel = telaVisivel();
+  if (visivel && !telaDisponivel(visivel)) irPara("emitir");
+  else if (visivel && visivel !== "emitir" && visivel !== "empresas") irPara(visivel);
 }

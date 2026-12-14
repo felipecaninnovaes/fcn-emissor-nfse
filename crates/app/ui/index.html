@@ -36,17 +36,26 @@
 <div id="app" hidden>
   <nav aria-label="Telas">
     <div class="marca"><img src="icone.png" alt=""> <span class="marca-nome">FCN Emissor NFS-e</span></div>
-    <button data-tela="emitir" class="ativo" aria-current="page" title="Emitir nota"><span class="nav-sigla" aria-hidden="true">EMITIR</span><span class="nav-rotulo">Emitir nota</span></button>
-    <button data-tela="notas" title="Notas emitidas"><span class="nav-sigla" aria-hidden="true">NOTAS</span><span class="nav-rotulo">Notas emitidas</span></button>
-    <button data-tela="lote" title="Lote do mês"><span class="nav-sigla" aria-hidden="true">LOTE</span><span class="nav-rotulo">Lote do mês</span></button>
-    <button data-tela="planilha" title="Importar planilha"><span class="nav-sigla" aria-hidden="true">PLANILHA</span><span class="nav-rotulo">Importar planilha</span></button>
-    <button data-tela="recorrentes" title="Recorrentes"><span class="nav-sigla" aria-hidden="true">RECORR.</span><span class="nav-rotulo">Recorrentes</span></button>
-    <button data-tela="tomadores" title="Tomadores"><span class="nav-sigla" aria-hidden="true">TOMAD.</span><span class="nav-rotulo">Tomadores</span></button>
-    <button data-tela="imoveis" title="Imóveis"><span class="nav-sigla" aria-hidden="true">IMÓVEIS</span><span class="nav-rotulo">Imóveis</span></button>
-    <button data-tela="servicos" title="Serviços"><span class="nav-sigla" aria-hidden="true">SERVIÇOS</span><span class="nav-rotulo">Serviços</span></button>
-    <button data-tela="empresas" title="Empresas"><span class="nav-sigla" aria-hidden="true">EMPRESAS</span><span class="nav-rotulo">Empresas</span></button>
-    <button data-tela="configuracoes" title="Configurações"><span class="nav-sigla" aria-hidden="true">CONFIG.</span><span class="nav-rotulo">Configurações</span></button>
-    <button type="button" id="bloquear" title="Bloquear (pede a senha mestra de novo)"><span class="nav-sigla" aria-hidden="true">BLOQ.</span><span class="nav-rotulo">Bloquear</span></button>
+    <div class="nav-grupo" role="group" aria-labelledby="nav-grupo-dia">
+      <p class="nav-titulo" id="nav-grupo-dia">Dia a dia</p>
+      <button data-tela="emitir" class="ativo" aria-current="page" title="Emitir nota"><span class="nav-sigla" aria-hidden="true">EMITIR</span><span class="nav-rotulo">Emitir nota</span></button>
+      <button data-tela="notas" title="Notas emitidas"><span class="nav-sigla" aria-hidden="true">NOTAS</span><span class="nav-rotulo">Notas emitidas</span></button>
+      <button data-tela="lote" title="Lote do mês"><span class="nav-sigla" aria-hidden="true">LOTE</span><span class="nav-rotulo">Lote do mês</span></button>
+      <button data-tela="planilha" title="Importar planilha"><span class="nav-sigla" aria-hidden="true">PLANILHA</span><span class="nav-rotulo">Importar planilha</span></button>
+    </div>
+    <div class="nav-grupo" role="group" aria-labelledby="nav-grupo-cadastros">
+      <p class="nav-titulo" id="nav-grupo-cadastros">Cadastros</p>
+      <button data-tela="recorrentes" title="Recorrentes"><span class="nav-sigla" aria-hidden="true">RECORR.</span><span class="nav-rotulo">Recorrentes</span></button>
+      <button data-tela="tomadores" title="Tomadores"><span class="nav-sigla" aria-hidden="true">TOMAD.</span><span class="nav-rotulo">Tomadores</span></button>
+      <button data-tela="imoveis" hidden title="Imóveis"><span class="nav-sigla" aria-hidden="true">IMÓVEIS</span><span class="nav-rotulo">Imóveis</span></button>
+      <button data-tela="servicos" title="Serviços"><span class="nav-sigla" aria-hidden="true">SERVIÇOS</span><span class="nav-rotulo">Serviços</span></button>
+      <button data-tela="empresas" title="Empresas"><span class="nav-sigla" aria-hidden="true">EMPRESAS</span><span class="nav-rotulo">Empresas</span></button>
+    </div>
+    <div class="nav-grupo" role="group" aria-labelledby="nav-grupo-sistema">
+      <p class="nav-titulo" id="nav-grupo-sistema">Sistema</p>
+      <button data-tela="configuracoes" title="Configurações"><span class="nav-sigla" aria-hidden="true">CONFIG.</span><span class="nav-rotulo">Configurações</span></button>
+      <button type="button" id="bloquear" title="Bloquear (pede a senha mestra de novo)"><span class="nav-sigla" aria-hidden="true">BLOQ.</span><span class="nav-rotulo">Bloquear</span></button>
+    </div>
     <button type="button" id="alternar-nav" class="nav-alternar" aria-expanded="true">Recolher menu</button>
     <div class="rodape">NFS-e Padrão Nacional</div>
   </nav>

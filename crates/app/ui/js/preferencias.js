@@ -1,7 +1,7 @@
 // Atalhos de teclado, preferências do dia a dia e aparência (tamanho do texto e densidade).
 
 import { $, $$, invoke, mesAtual, toast } from "./util.js";
-import { atualizarMenu, gravarPreferencia, irPara, irParaSeLiberado, lerPreferencia } from "./navegacao.js";
+import { atualizarMenu, gravarPreferencia, irPara, irParaSeLiberado, lerPreferencia, telaDisponivel } from "./navegacao.js";
 import { limparEmissao } from "./emitir.js";
 
 export const TELAS = $$("nav button[data-tela]").map((b) => b.dataset.tela);
@@ -45,7 +45,8 @@ document.addEventListener("keydown", (ev) => {
   }
   if (ev.altKey && !ev.ctrlKey && /^[1-9]$/.test(ev.key)) {
     const tela = TELAS[Number(ev.key) - 1];
-    if (tela) {
+    // A posição de cada tela não muda; a escondida (Imóveis) não abre.
+    if (tela && telaDisponivel(tela)) {
       ev.preventDefault();
       irParaSeLiberado(tela, true);
     }

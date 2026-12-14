@@ -1,7 +1,7 @@
 // Trava: senha mestra que abre o cofre (e o banco cifrado).
 
 import { $, chamar, esc, estado, invoke, mesAtual, mesPadrao, mostrarErro, toast } from "./util.js";
-import { carregarEmpresas, irPara, lerPreferencia } from "./navegacao.js";
+import { carregarEmpresas, irPara, lerPreferencia, telaDisponivel } from "./navegacao.js";
 import { TELAS, mesLembrado } from "./preferencias.js";
 import { procurarAtualizacao } from "./atualizacao.js";
 import { atualizarAvisoPendencias } from "./pendencias.js";
@@ -114,7 +114,8 @@ async function entrar(pendencias) {
   // Sem empresa, a tela de emissão mostra os primeiros passos, a começar pelo cadastro dela.
   if (!estado.empresas.length) return;
   const ultima = lerPreferencia("tela");
-  if (ultima && ultima !== "emitir" && TELAS.includes(ultima)) irPara(ultima);
+  // Imóveis escondido para a empresa: fica em Emitir nota.
+  if (ultima && ultima !== "emitir" && TELAS.includes(ultima) && telaDisponivel(ultima)) irPara(ultima);
 }
 
 /** Sem pasta de backup, o aviso fica no topo de todas as telas até ela ser definida em Configurações. */

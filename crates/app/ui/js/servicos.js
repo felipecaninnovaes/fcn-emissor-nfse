@@ -18,6 +18,7 @@ import { acoesLinha, linhaVazia, selecaoEmTabela } from "./tabela.js";
 import { ErroCampo, abrirDialogo, confirmar, limparErro, preencherForm } from "./formularios.js";
 import { FILTRO_PLANILHA, ligarCampoDeCodigo, ligarEscolhaArquivo } from "./componentes.js";
 import { renderizarServicosEmitir } from "./emitir.js";
+import { atualizarMenuImoveis } from "./navegacao.js";
 
 const NOME_RETENCAO = { irrf: "IRRF", csll: "CSLL", cp: "INSS", pis: "PIS", cofins: "COFINS" };
 
@@ -29,6 +30,7 @@ export async function carregarServicos() {
   }
   estado.servicos = await invoke("listar_servicos", { empresaId: estado.empresa.id });
   renderizarServicosEmitir();
+  atualizarMenuImoveis();
   corpo.innerHTML = estado.servicos.length
     ? estado.servicos
         .map((s, i) => {
