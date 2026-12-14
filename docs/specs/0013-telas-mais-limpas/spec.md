@@ -44,7 +44,7 @@ Configurações já foi reformulada na spec 0011 (frase curta e "Como funciona" 
 | R9 | A barra de ações do formulário de Emitir ("Revisar") fica presa ao pé da área visível enquanto o formulário rola, dentro do cartão do formulário, sem cobrir campos nem a revisão. | obrigatório |
 | R10 | O menu lateral é dividido em três grupos, na ordem atual dos itens: **Dia a dia** (Emitir nota, Notas emitidas, Lote do mês, Importar planilha), **Cadastros** (Recorrentes, Tomadores, Imóveis, Serviços, Empresas) e **Sistema** (Configurações, Bloquear). Com o menu recolhido, os títulos dos grupos viram uma linha separadora. Os títulos não recebem foco. | obrigatório |
 | R11 | Os atalhos Alt+1…9 continuam com o mesmo número para cada tela, inclusive com Imóveis escondido. | obrigatório |
-| R12 | O item Imóveis só aparece quando a empresa escolhida tem algum serviço de locação de imóvel (`locacao` igual a `"imovel"` no serviço) ou algum imóvel cadastrado (`imoveis` maior que zero na lista de empresas). Escondido, o atalho dele não faz nada. A visibilidade é recalculada ao trocar de empresa e depois de salvar ou excluir serviço ou imóvel. | obrigatório |
+| R12 | O item Imóveis só aparece quando a empresa escolhida tem algum serviço de locação de imóvel (`locacao` igual a `"imovel"` no serviço) ou algum imóvel ativo (lista de `listar_imoveis` da empresa não vazia, consultada ao trocar de empresa). Escondido, o atalho dele não faz nada. A visibilidade é recalculada ao trocar de empresa e depois de salvar ou excluir serviço ou imóvel. | obrigatório |
 | R13 | Se Imóveis fica escondido com a tela aberta (troca de empresa), ou se é a última tela lembrada ao abrir o sistema, o app vai para Emitir nota. | obrigatório |
 | R14 | Com até um aviso no topo, ele aparece como hoje. Com dois ou mais, o aviso de envios sem resposta da Sefin (spec 0011) continua inteiro, e os demais viram uma linha-resumo: "N avisos:", os títulos curtos separados por "·" e o botão "Ver todos", que mostra os cartões completos e passa a "Recolher". Títulos curtos: "Ao abrir", "Envios verificados na Sefin", "Backup desligado", "Certificados vencendo" e "Versão X disponível". | obrigatório |
 | R15 | A linha-resumo começa recolhida ao abrir o sistema. Um aviso que chega depois (atualização, envios verificados) entra na contagem e nos títulos sem expandir a linha. Ao expandir, a escolha vale até bloquear ou fechar. Quando sobra um aviso só, ele volta a aparecer como cartão. | obrigatório |
@@ -81,7 +81,7 @@ Não há teste automatizado de interface no projeto. Cada critério vira um pass
 - **Caixa do local marcada sem nada preenchido:** vale o município da empresa, como com os campos em branco hoje.
 - **Validação com erro no local da prestação:** a caixa é marcada e o erro aparece junto do campo.
 - **Empresa sem serviços e sem imóveis:** Imóveis escondido, e os primeiros passos de Emitir não mudam.
-- **Falha ao carregar os serviços da empresa:** Imóveis aparece se a empresa tem imóvel cadastrado. Sem esse dado, fica escondido.
+- **Falha ao carregar os serviços da empresa:** Imóveis aparece se a empresa tem imóvel cadastrado. Falha também na lista de imóveis: fica escondido.
 - **Aviso removido (envio resolvido, backup configurado):** a contagem da linha-resumo diminui. Com um aviso só, volta o cartão.
 - **Janela estreita e zoom de 150%:** a linha compacta da planilha e a linha-resumo quebram sem rolagem horizontal.
 
@@ -109,3 +109,4 @@ Não há teste automatizado de interface no projeto. Cada critério vira um pass
 |---|---|---|
 | 2026-12-13 | Rascunho | Análise de usabilidade e entrevista sobre poluição visual |
 | 2026-12-13 | Aprovada | Revisão do resumo pelo usuário |
+| 2026-12-13 | R12 pela lista de imóveis (`listar_imoveis`) | `listar_empresas` não traz a contagem de imóveis, e o backend não muda nesta spec |
