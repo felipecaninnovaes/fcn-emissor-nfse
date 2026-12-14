@@ -9,7 +9,8 @@ import { FILTRO_PLANILHA_EMAIL, ligarEscolhaArquivo } from "./componentes.js";
 
 let planilhaLida = [];
 let planilhaArquivo = null; // { id, nome, bytes }
-// Texto colado lido por último (no lugar do arquivo); "Ler de novo" relê o campo.
+// Texto colado lido por último (no lugar do arquivo), só na memória da tela; "Ler de novo" o relê como
+// está, e "Editar texto…" o abre no diálogo.
 let textoColado = null;
 const TEXTO_COLADO = "texto colado";
 const eEmail = (nome) => /\.(eml|msg)$/i.test(nome ?? "");
@@ -22,6 +23,41 @@ let lendo = false;
 // Arquivo sendo aberto do disco (Escolher arquivo, Ler de novo, soltar): um arquivo solto nesse meio tempo só recebe
 // "Espere terminar…", como durante a leitura (spec 0002).
 let planilhaLendo = false;
+
+const temOrigem = () => planilhaArquivo || textoColado !== null;
+const origemEmail = () => textoColado !== null || eEmail(planilhaArquivo?.nome);
+const secaoPlanilha = $('section[data-tela="planilha"]');
+
+/**
+ * Os dois estados da tela (spec 0013): sem origem, só o necessário para começar; com origem (arquivo
+ * ou texto lido, mesmo com erro), a linha do arquivo e a tabela.
+ */
+function desenharOrigem() {
+  const com = !!temOrigem();
+  $("#planilha-vazia").hidden = com;
+  $("#planilha-trabalho").hidden = !com;
+  for (const el of $$("[data-com-origem]", secaoPlanilha)) el.hidden = !com;
+  for (const el of $$("[data-sem-origem]", secaoPlanilha)) el.hidden = com;
+  // O serviço só vale para o e-mail; a planilha traz o dela na coluna.
+  $("#campo-servico-planilha").hidden = !com || !origemEmail();
+  $("#editar-texto-email").hidden = textoColado === null;
+  $("#arquivo-planilha").value = textoColado !== null ? "Texto colado" : (planilhaArquivo?.nome ?? "");
+}
+
+/** Durante a leitura e a emissão, nada muda a origem, o mês nem o serviço (R6). */
+function atualizarControles() {
+  const ocupada = planilhaEmAndamento || lendo || planilhaLendo;
+  const controles = $$(
+    "#escolher-planilha, #trocar-planilha, #arquivo-planilha, [data-colar-email], #editar-texto-email, #reler-planilha, #mes-planilha, #servico-planilha",
+    secaoPlanilha,
+  );
+  for (const c of controles) c.disabled = ocupada;
+}
+
+function marcarLendoArquivo(sim) {
+  planilhaLendo = sim;
+  atualizarControles();
+}
 
 const podeEmitirDaPlanilha = (it) => !it.erros.length && (!it.anterior || it.anterior.libera);
 const selecaoPlanilha = selecaoEmTabela({
@@ -44,9 +80,9 @@ $("#modelo-planilha").addEventListener("click", async () => {
 
 ligarEscolhaArquivo(
   $("#arquivo-planilha"),
-  $("#escolher-planilha"),
+  [$("#escolher-planilha"), $("#trocar-planilha")],
   // `ocupado`: um arquivo solto enquanto o escolhido é lido só recebe "Espere terminar…".
-  { titulo: "Escolher planilha ou e-mail", ...FILTRO_PLANILHA_EMAIL, ocupado: (sim) => (planilhaLendo = sim) },
+  { titulo: "Escolher planilha ou e-mail", ...FILTRO_PLANILHA_EMAIL, ocupado: marcarLendoArquivo },
   (a) => {
     planilhaArquivo = a;
     textoColado = null;
@@ -54,56 +90,73 @@ ligarEscolhaArquivo(
   },
 );
 
-const temOrigem = () => planilhaArquivo || textoColado !== null;
 $("#mes-planilha").addEventListener("change", () => temOrigem() && lerPlanilha());
-// O serviço só vale para o e-mail; a planilha traz o dela na coluna.
-$("#servico-planilha").addEventListener("change", () => (textoColado !== null || eEmail(planilhaArquivo?.nome)) && lerPlanilha());
+$("#servico-planilha").addEventListener("change", () => origemEmail() && lerPlanilha());
 
+// ---------------------------------------------------------------- texto do e-mail (diálogo)
+
+const dlgColar = $("#dlg-colar-email");
+
+/** Abre o diálogo com `texto` (vazio para colar um novo, o lido por último para editar). */
+function abrirColar(texto) {
+  if (planilhaEmAndamento || lendo || planilhaLendo) return;
+  $("#texto-email").value = texto;
+  // Sem serviço escolhido, fica o padrão do diálogo (com um serviço só, ele mesmo).
+  if ($("#servico-planilha").value) $("#servico-colar").value = $("#servico-planilha").value;
+  $("#ler-texto-email").disabled = !texto.trim();
+  dlgColar.returnValue = "";
+  dlgColar.showModal();
+  $("#texto-email").focus();
+}
+
+for (const b of $$("[data-colar-email]")) b.addEventListener("click", () => abrirColar(""));
+$("#editar-texto-email").addEventListener("click", () => abrirColar(textoColado ?? ""));
 $("#texto-email").addEventListener("input", () => {
-  $("#ler-texto-email").disabled = !$("#texto-email").value.trim() || planilhaEmAndamento;
+  $("#ler-texto-email").disabled = !$("#texto-email").value.trim();
 });
-$("#ler-texto-email").addEventListener("click", () => {
+// "Cancelar" e Esc fecham sem mudar a origem; "Ler" troca a origem pelo texto.
+dlgColar.addEventListener("close", () => {
   const texto = $("#texto-email").value;
-  if (!texto.trim() || planilhaEmAndamento) return;
+  // O texto fica só em `textoColado`; o campo do diálogo não o guarda depois de fechar.
+  $("#texto-email").value = "";
+  if (dlgColar.returnValue !== "ler" || !texto.trim() || planilhaEmAndamento || lendo || planilhaLendo) return;
   textoColado = texto;
   planilhaArquivo = null;
-  $("#arquivo-planilha").value = "";
-  return lerPlanilha();
+  $("#servico-planilha").value = $("#servico-colar").value;
+  lerPlanilha();
 });
 
-/** Serviços da empresa para o e-mail; com um só, já vem escolhido. */
+/** Serviços da empresa para o e-mail (na linha do arquivo e no diálogo); com um só, já vem escolhido. */
 export function renderizarServicosPlanilha() {
-  const sel = $("#servico-planilha");
-  const anterior = sel.value;
   const servicos = estado.servicos ?? [];
-  sel.innerHTML =
+  const opcoes =
     (servicos.length === 1 ? "" : `<option value="">Escolha o serviço</option>`) +
     servicos.map((s) => `<option value="${s.id}">${esc(s.nome)}</option>`).join("");
-  if (servicos.some((s) => String(s.id) === anterior)) sel.value = anterior;
+  for (const sel of [$("#servico-planilha"), $("#servico-colar")]) {
+    const anterior = sel.value;
+    sel.innerHTML = opcoes;
+    if (servicos.some((s) => String(s.id) === anterior)) sel.value = anterior;
+  }
 }
 // Abre o arquivo de novo do disco: o operador pode ter corrigido a planilha depois de escolhê-la.
 $("#reler-planilha").addEventListener("click", async () => {
-  if (!temOrigem() || planilhaEmAndamento) return;
-  if (textoColado !== null) {
-    // O texto colado é relido do campo: o operador pode tê-lo corrigido.
-    textoColado = $("#texto-email").value;
-    return lerPlanilha();
-  }
-  planilhaLendo = true;
+  if (!temOrigem() || planilhaEmAndamento || lendo || planilhaLendo) return;
+  // O texto colado é relido como está (para mudá-lo, "Editar texto…").
+  if (textoColado !== null) return lerPlanilha();
+  marcarLendoArquivo(true);
   try {
     planilhaArquivo = await chamar("reler_arquivo_escolhido", { id: planilhaArquivo.id });
   } catch (e) {
     toast(String(e), true);
     return;
   } finally {
-    planilhaLendo = false;
+    marcarLendoArquivo(false);
   }
   await lerPlanilha();
 });
 
 // Arquivo solto na janela (spec 0002). O backend recebe o caminho do sistema, registra e manda só
 // { id, nome } ou { erro }; aqui só se decide se vale e o conteúdo vem por `reler_arquivo_escolhido`.
-const secaoPlanilha = $('section[data-tela="planilha"]');
 const telaPlanilhaAberta = () => !secaoPlanilha.hidden;
 const ouvir = window.__TAURI__.event.listen;
 // Um diálogo aberto (a confirmação da emissão, o cadastro do tomador) bloqueia cliques, mas não o
@@ -116,16 +169,15 @@ ouvir("arquivo-solto", async ({ payload }) => {
   if (!telaPlanilhaAberta()) return;
   if (ocupada()) return toast("Espere terminar…", true);
   if (payload.erro) return toast(payload.erro, true);
-  planilhaLendo = true;
+  marcarLendoArquivo(true);
   try {
     planilhaArquivo = await chamar("reler_arquivo_escolhido", { id: payload.id });
   } catch (e) {
     toast(String(e), true);
     return;
   } finally {
-    planilhaLendo = false;
+    marcarLendoArquivo(false);
   }
-  $("#arquivo-planilha").value = planilhaArquivo.nome;
   textoColado = null;
   await lerPlanilha();
 });
@@ -136,6 +188,8 @@ async function lerPlanilha() {
   const leitura = ++leituraAtual;
   $("#planilha-andamento").innerHTML = "";
   lendo = true;
+  desenharOrigem();
+  atualizarControles();
   selecaoPlanilha.atualizar();
   let lidas;
   try {
@@ -148,12 +202,12 @@ async function lerPlanilha() {
       });
   } catch (e) {
     if (leitura !== leituraAtual) return;
-    lendo = false;
     lidas = [];
     $("#planilha-andamento").innerHTML = `<div class="aviso erro">${esc(e)}</div>`;
   }
   if (leitura !== leituraAtual) return;
   lendo = false;
+  atualizarControles();
   planilhaLida = lidas;
   desenharPlanilha();
 }
@@ -221,13 +275,11 @@ function situacaoPlanilha(it) {
 
 export function desenharPlanilha() {
   const corpo = $("#lista-planilha");
+  desenharOrigem();
   $("#planilha-todos").checked = false;
   if (!planilhaLida.length) {
-    corpo.innerHTML = `<tr><td colspan="8" class="vazio">${
-      temOrigem()
-        ? "Nenhuma linha para emitir."
-        : "Escolha a planilha (.xlsx, .xls, .ods ou .csv) ou o e-mail (.eml ou .msg), ou cole o texto do e-mail."
-    }</td></tr>`;
+    // Sem origem a tabela nem aparece; com origem e nada lido, diz por quê.
+    corpo.innerHTML = `<tr><td colspan="8" class="vazio">Nenhuma linha para emitir.</td></tr>`;
     $("#planilha-resumo").textContent = "";
     selecaoPlanilha.atualizar();
     return;
@@ -295,10 +347,11 @@ $("#planilha-emitir").addEventListener("click", async () => {
   for (const c of $$("#lista-planilha input[type=checkbox]")) c.disabled = true;
   const andamento = (sim) => {
     planilhaEmAndamento = sim;
+    atualizarControles();
     selecaoPlanilha.atualizar();
   };
-  const controles = ["#mes-planilha", "#reler-planilha", "#escolher-planilha", "#servico-planilha", "#ler-texto-email"];
-  const resumo = await emitirTravando(controles, andamento, {
+  // Os controles da origem são travados por `atualizarControles`, pelo andamento.
+  const resumo = await emitirTravando([], andamento, {
     itens,
     andamento: $("#planilha-andamento"),
     celulaDe: (it) => $(`#lista-planilha tr[data-i="${planilhaLida.indexOf(it)}"] [data-situacao]`),
@@ -306,7 +359,5 @@ $("#planilha-emitir").addEventListener("click", async () => {
     emitirUm: (it) => invoke("emitir_planilha", { item: it, arquivo: textoColado !== null ? TEXTO_COLADO : (planilhaArquivo?.nome ?? null) }),
   });
   await lerPlanilha();
-  // A trava reabilita os controles; o botão do texto só vale com texto no campo.
-  $("#ler-texto-email").disabled = !$("#texto-email").value.trim();
   $("#planilha-andamento").innerHTML = resumo;
 });

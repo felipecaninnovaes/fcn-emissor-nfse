@@ -337,30 +337,43 @@
       <section data-tela="planilha" hidden>
         <h1 tabindex="-1">Importar planilha</h1>
         <div class="soltar-aqui" aria-hidden="true">Solte para ler o arquivo</div>
-        <div class="cartao">
-          <div class="grade">
-            <div class="c5"><label for="arquivo-planilha">Planilha ou e-mail (.xlsx, .xls, .ods, .csv, .eml ou .msg)</label>
-              <div class="com-botao"><input id="arquivo-planilha" readonly data-arquivo placeholder="Nenhum arquivo escolhido">
-                <button type="button" class="botao" id="escolher-planilha">Escolher arquivo…</button></div></div>
-            <div class="c3"><label for="mes-planilha">Mês padrão</label><input id="mes-planilha" type="month"></div>
-            <div class="c4"><label for="servico-planilha">Serviço (pedidos por e-mail)</label><select id="servico-planilha"></select></div>
-            <div class="c12"><label for="texto-email">Ou cole o texto do e-mail</label>
-              <textarea id="texto-email" rows="4" placeholder="PACIENTE: ...&#10;CPF: ...&#10;VALOR: ..."></textarea></div>
-            <div class="c12 celula-botoes">
-              <button type="button" class="botao" id="ler-texto-email" disabled>Ler texto colado</button>
-              <button class="botao" id="reler-planilha" title="Ler de novo (depois de cadastrar um tomador, por exemplo)">Ler de novo</button>
-              <button class="botao" id="modelo-planilha">Baixar modelo</button>
-            </div>
+        <!-- sem origem: só o necessário para começar (spec 0013) -->
+        <div class="cartao planilha-vazia" id="planilha-vazia">
+          <p class="planilha-vazia-texto">Arraste para esta tela a planilha (.xlsx, .xls, .ods ou .csv) ou o e-mail com os pedidos (.eml ou .msg), ou escolha o arquivo.</p>
+          <div class="acoes-linha planilha-vazia-botoes">
+            <button type="button" class="botao primario" id="escolher-planilha">Escolher arquivo…</button>
+            <button type="button" class="botao" data-colar-email>Colar texto de e-mail…</button>
           </div>
-          <p class="ajuda">Uma nota por linha. Colunas: <b>CNPJ/CPF tomador</b> e <b>Valor</b> (obrigatórias); CNPJ empresa,
-            Servico (nome ou código), Descricao (aceita variáveis como <code>{mes_ref}</code> e <code>{tomador}</code>), Mes referencia e Informacoes complementares.
-            Para empresa com a seção Receita Saúde: CPF beneficiario, Nome beneficiario (paciente que não é o tomador) e Data pagamento.
-            Sem a coluna da empresa, vale a empresa selecionada no topo; sem mês, o mês padrão.
-            Reimportar a mesma planilha não emite de novo as linhas já autorizadas.</p>
-          <p class="ajuda">No e-mail, cada pedido com <b>PACIENTE</b> (com CPF, CEP, endereço, valor e "colocar no corpo da nota") vira uma linha;
-            sem esses rótulos, vale o primeiro CNPJ/CPF, o primeiro valor em R$ e o primeiro mês (MM/AAAA) do texto. O serviço é o escolhido acima.
-            Paciente sem cadastro é cadastrado ao emitir, com o município do CEP. O texto do e-mail não é guardado.</p>
         </div>
+        <!-- com origem: o arquivo lido numa linha, e a tela fica para a tabela -->
+        <div class="cartao barra" id="planilha-entrada">
+          <div class="barra-filtros">
+            <div class="barra-busca" data-com-origem hidden><label for="arquivo-planilha">Arquivo</label>
+              <input id="arquivo-planilha" readonly data-arquivo title="Clique para trocar o arquivo"></div>
+            <div class="campo-barra"><label for="mes-planilha">Mês padrão</label><input id="mes-planilha" type="month"></div>
+            <div class="campo-barra" id="campo-servico-planilha" hidden><label for="servico-planilha">Serviço</label><select id="servico-planilha"></select></div>
+          </div>
+          <div class="barra-acoes">
+            <button type="button" class="botao" id="trocar-planilha" data-com-origem hidden>Trocar arquivo…</button>
+            <button type="button" class="botao" data-colar-email data-com-origem hidden>Colar texto de e-mail…</button>
+            <button type="button" class="botao" id="editar-texto-email" hidden>Editar texto…</button>
+            <button type="button" class="botao" id="reler-planilha" data-com-origem hidden title="Ler de novo (depois de cadastrar um tomador, por exemplo)">Ler de novo</button>
+            <button type="button" class="botao" id="modelo-planilha" data-sem-origem>Baixar modelo</button>
+          </div>
+          <details class="como-funciona ajuda-planilha">
+            <summary>Colunas da planilha e pedidos por e-mail</summary>
+            <p class="ajuda">Uma nota por linha. Colunas: <b>CNPJ/CPF tomador</b> e <b>Valor</b> (obrigatórias); CNPJ empresa,
+              Servico (nome ou código), Descricao (aceita variáveis como <code>{mes_ref}</code> e <code>{tomador}</code>), Mes referencia e Informacoes complementares.
+              Para empresa com a seção Receita Saúde: CPF beneficiario, Nome beneficiario (paciente que não é o tomador) e Data pagamento.
+              Sem a coluna da empresa, vale a empresa selecionada no topo; sem mês, o mês padrão.
+              Reimportar a mesma planilha não emite de novo as linhas já autorizadas.</p>
+            <p class="ajuda">No e-mail, cada pedido com <b>PACIENTE</b> (com CPF, CEP, endereço, valor e "colocar no corpo da nota") vira uma linha;
+              sem esses rótulos, vale o primeiro CNPJ/CPF, o primeiro valor em R$ e o primeiro mês (MM/AAAA) do texto. O serviço é o escolhido ao ler o e-mail
+              (e pode ser trocado depois, na linha do arquivo).
+              Paciente sem cadastro é cadastrado ao emitir, com o município do CEP. O texto do e-mail não é guardado.</p>
+          </details>
+        </div>
+        <div id="planilha-trabalho" hidden>
         <div class="cartao barra">
           <span id="planilha-resumo" class="ajuda barra-texto" aria-live="polite"></span>
           <div class="barra-acoes">
@@ -378,6 +391,7 @@
             <tbody id="lista-planilha"></tbody>
           </table>
           </div>
+        </div>
         </div>
       </section>
 
@@ -1373,6 +1387,23 @@
       <div id="resultado-buscar-cep" class="lista-cep" aria-live="polite"></div>
     </div>
     <div class="acoes"><button class="botao" value="cancelar" formnovalidate>Fechar</button><button class="botao primario" value="buscar">Buscar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-colar-email" aria-labelledby="titulo-dlg-colar-email">
+  <form method="dialog">
+    <header class="dialogo-topo">
+      <h2 id="titulo-dlg-colar-email">Colar texto de e-mail</h2>
+      <p class="ajuda">Cole o texto com os pedidos de nota. Ele fica só nesta tela e não é guardado.</p>
+    </header>
+    <div class="dialogo-corpo">
+      <div class="grade">
+        <div class="c12"><label for="texto-email">Texto do e-mail</label>
+          <textarea id="texto-email" rows="10" placeholder="PACIENTE: ...&#10;CPF: ...&#10;VALOR: ..."></textarea></div>
+        <div class="c12"><label for="servico-colar">Serviço</label><select id="servico-colar"></select></div>
+      </div>
+    </div>
+    <div class="acoes"><button class="botao" value="cancelar" formnovalidate>Cancelar</button><button class="botao primario" value="ler" id="ler-texto-email" disabled>Ler</button></div>
   </form>
 </dialog>
 

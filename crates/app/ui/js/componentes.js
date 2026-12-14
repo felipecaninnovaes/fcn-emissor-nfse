@@ -183,7 +183,7 @@ export const FILTRO_PLANILHA_EMAIL = {
  * nome; o botão, o clique ou Enter no campo abrem o seletor. `aoEscolher({ nome, bytes })` recebe o
  * conteúdo; com `caminho`, o campo mostra e `aoEscolher` recebe só o caminho (quem usa lê o
  * arquivo). Cancelar não muda nada. `ocupado(sim)`, se houver, marca o início e o fim da escolha
- * e da leitura (inclusive `aoEscolher`).
+ * e da leitura (inclusive `aoEscolher`). `botao` pode ser uma lista de botões que abrem o mesmo seletor.
  */
 export function ligarEscolhaArquivo(campo, botao, { titulo, filtro, extensoes, caminho = false, ocupado = () => {} }, aoEscolher) {
   const escolher = async () => {
@@ -202,7 +202,7 @@ export function ligarEscolhaArquivo(campo, botao, { titulo, filtro, extensoes, c
       ocupado(false);
     }
   };
-  botao.addEventListener("click", escolher);
+  for (const b of [botao].flat()) b.addEventListener("click", escolher);
   campo.addEventListener("click", escolher);
   campo.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter") return;

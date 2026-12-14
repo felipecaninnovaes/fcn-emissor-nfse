@@ -4,7 +4,7 @@ Histórico das versões do aplicativo (`emissor-nfse`), reconstruído a partir d
 
 ## Não publicado
 
-- Telas mais limpas: com dois ou mais avisos no topo (abertura, backup desligado, certificados vencendo, versão nova), eles viram uma linha com os títulos e **Ver todos**; o aviso de envios sem resposta da Sefin continua inteiro. O menu lateral fica em três grupos (Dia a dia, Cadastros e Sistema), e **Imóveis** só aparece para a empresa com serviço de locação de imóvel ou imóvel cadastrado; os atalhos Alt+1…9 não mudam. Em Emitir, o local da prestação fica atrás da caixa **Prestado fora do município da empresa**, e **Revisar** fica preso ao pé da tela.
+- Telas mais limpas: com dois ou mais avisos no topo (abertura, backup desligado, certificados vencendo, versão nova), eles viram uma linha com os títulos e **Ver todos**; o aviso de envios sem resposta da Sefin continua inteiro. O menu lateral fica em três grupos (Dia a dia, Cadastros e Sistema), e **Imóveis** só aparece para a empresa com serviço de locação de imóvel ou imóvel cadastrado; os atalhos Alt+1…9 não mudam. Em Emitir, o local da prestação fica atrás da caixa **Prestado fora do município da empresa**, e **Revisar** fica preso ao pé da tela. Importar planilha mostra só a área de soltar antes da leitura e, depois, o arquivo numa linha, com a tabela logo abaixo; o texto do e-mail é colado num diálogo (**Colar texto de e-mail…**, **Editar texto…**), e a lista das colunas fica recolhida.
 
 ## 1.24.0
 

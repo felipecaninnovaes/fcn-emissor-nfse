@@ -431,6 +431,11 @@ tbody tr.detalhe:hover { background: var(--papel); }
 /* Vários avisos no topo: uma linha com os títulos e "Ver todos" (spec 0013). */
 .avisos-resumo { flex-wrap: wrap; }
 .avisos-resumo [data-titulos] { flex: 1 1 16rem; }
+/* Importar planilha sem arquivo lido (spec 0013): a área de soltar com os dois jeitos de começar. */
+.planilha-vazia { border: 2px dashed var(--fio-forte); box-shadow: none; text-align: center; padding-block: var(--espaco-6); }
+.planilha-vazia-texto { margin: 0 auto var(--espaco-4); max-width: 40rem; color: var(--tinta-suave); }
+.planilha-vazia-botoes { justify-content: center; flex-wrap: wrap; }
+.ajuda-planilha { flex-basis: 100%; margin-top: 0; }
 /* Arquivo arrastado sobre a tela Importar planilha (spec 0002). */
 .soltar-aqui { display: none; }
 section.soltando { outline: 2px dashed var(--caneta); outline-offset: -2px; background: var(--caneta-claro); }
