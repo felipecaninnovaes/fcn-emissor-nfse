@@ -3,7 +3,6 @@
 import { $, NOME_SITUACAO, chamar, copiarTexto, esc, estado, invoke, moeda, somarValores, toast, vazio } from "./util.js";
 import { acoesLinha, detalheLinha, linhaVazia, selecaoEmTabela } from "./tabela.js";
 import { ErroCampo, abrirDialogo, atualizarContador, encerrarSemVerificar } from "./formularios.js";
-import { descreverMunicipio } from "./componentes.js";
 import { irPara } from "./navegacao.js";
 import { atualizarAvisoPendencias } from "./pendencias.js";
 import {
@@ -13,6 +12,7 @@ import {
   iniciarSubstituicao,
   limparEmissao,
   preencherBeneficiario,
+  preencherLocalPrestacao,
   preencherObra,
 } from "./emitir.js";
 import { abrirExportacao, dataBr, editarDataPagamento, empresasDeSaude } from "./receita_saude.js";
@@ -282,8 +282,7 @@ async function levarParaEmissao(comando, n, { manterDescricao, aviso, orientacao
   if (manterDescricao || !servicoAchado) $("#descricao").value = r.descricao;
   atualizarContador($("#descricao"));
   $("#info-compl").value = r.informacoes_complementares ?? "";
-  $("#local-prestacao").value = r.local_prestacao ?? "";
-  descreverMunicipio($("#local-prestacao"));
+  preencherLocalPrestacao(r.local_prestacao);
   preencherObra(r.obra);
   preencherBeneficiario(r.beneficiario, r.data_pagamento);
   await preencherLocacao(r.imovel, r.bens_moveis);

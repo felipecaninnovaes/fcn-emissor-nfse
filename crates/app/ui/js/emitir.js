@@ -280,17 +280,49 @@ function descreverObra(obra) {
   return obra.inscricao_imobiliaria ? `${id} (inscr. imob. ${obra.inscricao_imobiliaria})` : id;
 }
 
-/** Volta o local da prestação ao município da empresa (campos em branco). */
+/** Mostra ou esconde os campos do local da prestação, que só valem com a caixa marcada (spec 0013). */
+function mostrarLocalPrestacao(fora) {
+  $("#local-fora").checked = fora;
+  $("#local-fora").setAttribute("aria-expanded", String(fora));
+  $("#bloco-local").hidden = !fora;
+}
+
+/** Volta o local da prestação ao município da empresa: caixa desmarcada e campos em branco. */
 function limparLocalPrestacao() {
+  limparErros($("#bloco-local"));
   $("#local-cep").value = "";
   $("#local-prestacao").value = "";
   $("#local-cidade").textContent = "";
+  mostrarLocalPrestacao(false);
+}
+
+/** Local da prestação de uma nota (copiar, refazer, substituir): com código, a caixa já vem marcada. */
+export function preencherLocalPrestacao(codigo) {
+  limparLocalPrestacao();
+  if (!codigo) return;
+  mostrarLocalPrestacao(true);
+  $("#local-prestacao").value = codigo;
+  descreverMunicipio($("#local-prestacao"));
+}
+
+// A revisão aberta é descartada pelo "change" do formulário; desmarcar limpa os campos.
+$("#local-fora").addEventListener("change", (ev) => {
+  if (!ev.target.checked) return limparLocalPrestacao();
+  mostrarLocalPrestacao(true);
+  $("#local-cep").focus();
+});
+
+/** Erro num campo do local escondido: a caixa é marcada para o erro aparecer junto do campo. */
+function mostrarErrosEmitir(erros) {
+  if (erros.some(({ el }) => $("#bloco-local").contains(el))) mostrarLocalPrestacao(true);
+  mostrarErros(erros);
 }
 
 ligarCampoMunicipio($("#local-prestacao"), $("#local-cidade"));
 
-/** Código IBGE digitado, ou `null` se vazio ou igual ao município da empresa. */
+/** Código IBGE digitado, ou `null` se a caixa está desmarcada, vazio ou igual ao município da empresa. */
 function localPrestacao() {
+  if (!$("#local-fora").checked) return null;
   const codigo = soDigitos($("#local-prestacao").value);
   return codigo && codigo !== estado.empresa.municipio_emissor ? codigo : null;
 }
@@ -456,12 +488,12 @@ async function revisar() {
   const formulario = $("#formulario-emissao");
   limparErros(formulario);
   const erros = validarCampos(formulario);
-  if (erros.length) return mostrarErros(erros);
+  if (erros.length) return mostrarErrosEmitir(erros);
   let pedido;
   try {
     pedido = montarPedido();
   } catch (e) {
-    if (e instanceof ErroCampo) return mostrarErros([{ el: $(`#${e.campo}`), msg: e.message }]);
+    if (e instanceof ErroCampo) return mostrarErrosEmitir([{ el: $(`#${e.campo}`), msg: e.message }]);
     return toast(String(e?.message ?? e), true);
   }
   const minha = ++revisaoAtual;

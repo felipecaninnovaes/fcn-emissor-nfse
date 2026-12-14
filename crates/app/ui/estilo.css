@@ -287,6 +287,12 @@ thead th { border-bottom: 1px solid var(--fio-forte); }
 tbody tr:hover { background: var(--papel); }
 tbody tr.marcada { background: var(--caneta-claro); }
 td.num { text-align: right; white-space: nowrap; }
+/* "Revisar" fica à vista no pé da tela enquanto o formulário de Emitir rola (spec 0013). */
+#formulario-emissao > .acoes {
+  position: sticky; bottom: calc(-1 * var(--espaco-6)); z-index: 2; background: var(--folha);
+  margin-inline: calc(-1 * var(--espaco-5)); padding: var(--espaco-3) var(--espaco-5);
+  margin-bottom: calc(-1 * var(--espaco-3));
+}
 td .acoes { margin: 0; padding: 0; border: 0; justify-content: flex-start; flex-wrap: wrap; gap: var(--espaco-1); }
 .truncar { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

@@ -189,22 +189,29 @@
               <div class="acoes-linha"><button type="button" class="botao pequeno" id="locacao-adicionar-bem">Adicionar bem</button></div>
               <p class="ajuda">De 1 a 1.000 bens, com o NCM de 8 dígitos.</p>
             </fieldset>
-            <div class="c3">
-              <label for="local-cep">Local da prestação: CEP</label>
-              <input id="local-cep" maxlength="9" data-formato="cep" inputmode="numeric" autocomplete="off">
-              <button type="button" class="botao pequeno" data-buscar-cep="local-cep">Não sei o CEP</button>
-              <button type="button" class="botao pequeno" id="local-do-tomador" hidden>Usar o endereço do tomador</button>
+            <div class="c12">
+              <label class="linha-check"><input type="checkbox" id="local-fora" aria-controls="bloco-local" aria-expanded="false"> Prestado fora do município da empresa</label>
             </div>
-            <div class="c3">
-              <label for="local-prestacao">Município da prestação</label>
-              <div class="busca">
-                <input id="local-prestacao" data-formato="ibge" autocomplete="off" placeholder="Nome ou código IBGE" aria-describedby="local-cidade">
-                <div class="resultados" id="local-prestacao-resultados" hidden></div>
+            <div class="c12" id="bloco-local" hidden>
+              <div class="grade">
+                <div class="c3">
+                  <label for="local-cep">Local da prestação: CEP</label>
+                  <input id="local-cep" maxlength="9" data-formato="cep" inputmode="numeric" autocomplete="off">
+                  <button type="button" class="botao pequeno" data-buscar-cep="local-cep">Não sei o CEP</button>
+                  <button type="button" class="botao pequeno" id="local-do-tomador" hidden>Usar o endereço do tomador</button>
+                </div>
+                <div class="c3">
+                  <label for="local-prestacao">Município da prestação</label>
+                  <div class="busca">
+                    <input id="local-prestacao" data-formato="ibge" autocomplete="off" placeholder="Nome ou código IBGE" aria-describedby="local-cidade">
+                    <div class="resultados" id="local-prestacao-resultados" hidden></div>
+                  </div>
+                  <p class="ajuda" id="local-cidade" aria-live="polite"></p>
+                </div>
+                <div class="c6">
+                  <p class="ajuda">Informe o CEP do local ou busque o município pelo nome ou pelo código IBGE. Em branco, vale o município da empresa.</p>
+                </div>
               </div>
-              <p class="ajuda" id="local-cidade" aria-live="polite"></p>
-            </div>
-            <div class="c6">
-              <p class="ajuda">Só para serviço prestado fora do município da empresa: informe o CEP do local ou busque o município pelo nome ou pelo código IBGE. Em branco, vale o município da empresa.</p>
             </div>
             <div class="c12">
               <label for="info-compl">Informações complementares</label>
