@@ -68,7 +68,7 @@ let pendenciasSefin = null;
 function mostrarPendenciasSefin(lista) {
   $("#alertas").insertAdjacentHTML(
     "afterbegin",
-    `<div class="aviso atencao"><strong>Envios anteriores verificados na Sefin:</strong>
+    `<div class="aviso atencao" data-titulo="Envios verificados na Sefin"><strong>Envios anteriores verificados na Sefin:</strong>
       <ul>${lista.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`,
   );
 }
@@ -94,7 +94,7 @@ async function entrar(pendencias) {
   const alertas = $("#alertas");
   alertas.innerHTML = "";
   if (pendencias.length) {
-    alertas.innerHTML = `<div class="aviso atencao"><strong>Ao abrir:</strong>
+    alertas.innerHTML = `<div class="aviso atencao" data-titulo="Ao abrir"><strong>Ao abrir:</strong>
       <ul>${pendencias.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`;
   }
   if (pendenciasSefin) {
@@ -123,7 +123,7 @@ async function avisarBackup() {
   if (!b || b.pasta.trim()) return;
   $("#alertas").insertAdjacentHTML(
     "beforeend",
-    `<div class="aviso atencao" id="aviso-backup"><span><strong>Backup desligado.</strong> Se este computador
+    `<div class="aviso atencao" id="aviso-backup" data-titulo="Backup desligado"><span><strong>Backup desligado.</strong> Se este computador
       estragar, as notas, os cadastros e os certificados se perdem. Escolha uma pasta fora dele (pendrive, HD externo ou
       pasta sincronizada com a nuvem).</span>
       <button type="button" class="botao pequeno" data-ir="configuracoes/backup">Configurar backup</button></div>`,
@@ -138,6 +138,6 @@ async function avisarVencimentos() {
     .join("");
   $("#alertas").insertAdjacentHTML(
     "beforeend",
-    `<div class="aviso atencao"><strong>Certificados vencendo:</strong><ul>${itens}</ul></div>`,
+    `<div class="aviso atencao" data-titulo="Certificados vencendo"><strong>Certificados vencendo:</strong><ul>${itens}</ul></div>`,
   );
 }

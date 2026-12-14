@@ -4,6 +4,8 @@ Histórico das versões do aplicativo (`emissor-nfse`), reconstruído a partir d
 
 ## Não publicado
 
+- Telas mais limpas: com dois ou mais avisos no topo (abertura, backup desligado, certificados vencendo, versão nova), eles viram uma linha com os títulos e **Ver todos**; o aviso de envios sem resposta da Sefin continua inteiro.
+
 ## 1.24.0
 
 Certificado do escritório (procuração) e e-CPF como certificado da empresa, exportação para o Receita Saúde (Carnê-Leão), Configurações reorganizada em seções, DANFSe no modelo v2.1 e DANFSe Especial da locação (NT 008 v1.03) e leiaute 1.02 na Produção Restrita. Muda o esquema do banco: migrações 0012 (certificado do escritório) e 0013 (Receita Saúde) e as colunas `pago_em` e `receita_saude_exportada_em` na tabela `dps`, criadas ao abrir o banco.

@@ -28,7 +28,7 @@ export async function procurarAtualizacao(silencioso) {
   if (atualizacao && !$("#aviso-atualizacao")) {
     $("#alertas").insertAdjacentHTML(
       "beforeend",
-      `<div class="aviso ok" id="aviso-atualizacao"><span><strong>Versão ${esc(atualizacao.versao)} disponível.</strong>
+      `<div class="aviso ok" id="aviso-atualizacao" data-titulo="Versão ${esc(atualizacao.versao)} disponível"><span><strong>Versão ${esc(atualizacao.versao)} disponível.</strong>
         O sistema fecha, instala e abre de novo.</span>
         <button type="button" class="botao pequeno" data-instalar-atualizacao>Atualizar agora</button></div>`,
     );

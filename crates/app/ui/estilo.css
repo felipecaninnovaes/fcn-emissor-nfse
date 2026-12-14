@@ -411,6 +411,9 @@ tbody tr.detalhe:hover { background: var(--papel); }
 .aviso.ok { background: var(--verde-claro); color: var(--verde); }
 .aviso ul { margin: 0.375rem 0 0; padding-left: calc(1.125rem * var(--densidade)); }
 .aviso p { margin: 0.375rem 0 0; }
+/* Vários avisos no topo: uma linha com os títulos e "Ver todos" (spec 0013). */
+.avisos-resumo { flex-wrap: wrap; }
+.avisos-resumo [data-titulos] { flex: 1 1 16rem; }
 /* Arquivo arrastado sobre a tela Importar planilha (spec 0002). */
 .soltar-aqui { display: none; }
 section.soltando { outline: 2px dashed var(--caneta); outline-offset: -2px; background: var(--caneta-claro); }

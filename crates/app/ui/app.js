@@ -23,6 +23,7 @@ import "./js/servicos.js";
 import "./js/empresas.js";
 import "./js/configuracoes.js";
 import "./js/pendencias.js";
+import "./js/avisos.js";
 import { carregarAparencia } from "./js/preferencias.js";
 import "./js/atualizacao.js";
 
