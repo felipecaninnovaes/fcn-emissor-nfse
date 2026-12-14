@@ -1,6 +1,6 @@
 # 0013 — Telas mais limpas: Importar planilha em dois estados, Emitir, menu e avisos
 
-- **Status:** aprovada <!-- rascunho | aprovada | implementada | abandonada -->
+- **Status:** implementada <!-- rascunho | aprovada | implementada | abandonada -->
 - **Autor:** Felipe CN
 - **Data:** 2026-12-13
 - **ADRs relacionados:** [0001](../../decisoes/0001-interface-sem-bundler.md)
@@ -110,3 +110,4 @@ Não há teste automatizado de interface no projeto. Cada critério vira um pass
 | 2026-12-13 | Rascunho | Análise de usabilidade e entrevista sobre poluição visual |
 | 2026-12-13 | Aprovada | Revisão do resumo pelo usuário |
 | 2026-12-13 | R12 pela lista de imóveis (`listar_imoveis`) | `listar_empresas` não traz a contagem de imóveis, e o backend não muda nesta spec |
+| 2026-12-13 | Implementada | Tarefas T1 a T4 do tasks.md |
