@@ -2,7 +2,7 @@
 
 import { $, NOME_SITUACAO, chamar, copiarTexto, esc, estado, invoke, moeda, somarValores, toast, vazio } from "./util.js";
 import { acoesLinha, detalheLinha, linhaVazia, selecaoEmTabela } from "./tabela.js";
-import { ErroCampo, abrirDialogo, atualizarContador, encerrarSemVerificar } from "./formularios.js";
+import { ErroCampo, abrirDialogo, atualizarContador, confirmar, encerrarSemVerificar } from "./formularios.js";
 import { irPara } from "./navegacao.js";
 import { atualizarAvisoPendencias } from "./pendencias.js";
 import {
@@ -263,7 +263,8 @@ $("#lista-notas").addEventListener("click", async (ev) => {
 /**
  * Preenche a tela de emissão com os dados de uma nota (`comando`: dados_para_refazer ou
  * dados_para_copiar). Com `manterDescricao`, fica o texto enviado; senão, o do modelo do serviço,
- * a não ser que o serviço não exista mais no cadastro.
+ * a não ser que o serviço não exista mais no cadastro. Com `manterDescricao: "perguntar"`, o
+ * operador escolhe entre as duas quando forem diferentes.
  */
 async function levarParaEmissao(comando, n, { manterDescricao, aviso, orientacao }) {
   let r;
@@ -279,14 +280,26 @@ async function levarParaEmissao(comando, n, { manterDescricao, aviso, orientacao
   if (servicoAchado) $("#servico").value = String(r.servico_id);
   aplicarServico(); // descrição do modelo do serviço e dados da obra
   $("#valor").value = moeda(r.valor);
-  if (manterDescricao || !servicoAchado) $("#descricao").value = r.descricao;
+  const avisos = [aviso];
+  if (manterDescricao === "perguntar") {
+    if (servicoAchado && r.descricao.trim() && r.descricao !== $("#descricao").value) {
+      const copiar = await confirmar(
+        "Copiar a descrição da nota antiga? Ela traz o mês de referência e os detalhes daquela nota: revise o texto antes de emitir.",
+        { ok: "Copiar a descrição da nota", cancelar: "Usar a do serviço" },
+      );
+      if (copiar) {
+        $("#descricao").value = r.descricao;
+        avisos.push("A descrição veio da nota antiga: revise o mês de referência e o texto.");
+      }
+    }
+    if (!servicoAchado) $("#descricao").value = r.descricao;
+  } else if (manterDescricao || !servicoAchado) $("#descricao").value = r.descricao;
   atualizarContador($("#descricao"));
   $("#info-compl").value = r.informacoes_complementares ?? "";
   preencherLocalPrestacao(r.local_prestacao);
   preencherObra(r.obra);
   preencherBeneficiario(r.beneficiario, r.data_pagamento);
   await preencherLocacao(r.imovel, r.bens_moveis);
-  const avisos = [aviso];
   if (!servicoAchado) avisos.push("Nenhum serviço do cadastro tem o mesmo código: escolha o serviço.");
   if (n.tomador && !r.tomador) avisos.push(`O tomador "${n.tomador}" não foi encontrado no cadastro desta empresa.`);
   const res = $("#resultado");
@@ -307,11 +320,12 @@ function refazerNota(n) {
 
 /**
  * Leva os dados de uma nota autorizada ou cancelada para a tela de emissão. A descrição vem do
- * modelo do serviço (com o mês de referência da tela): copiar o texto antigo repetiria o mês velho.
+ * modelo do serviço (com o mês de referência da tela), a não ser que o operador peça a da nota
+ * antiga, que repete o mês velho e por isso vem com aviso para revisar.
  */
 function copiarNota(n) {
   return levarParaEmissao("dados_para_copiar", n, {
-    manterDescricao: false,
+    manterDescricao: "perguntar",
     aviso: `Copiando a nota ${n.numero_nfse ?? `DPS ${n.serie}/${n.numero_dps}`}.`,
     orientacao: "Confira o mês de referência e o valor e clique em Revisar.",
   });

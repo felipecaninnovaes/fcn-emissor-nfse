@@ -4,6 +4,8 @@ Histórico das versões do aplicativo (`emissor-nfse`), reconstruído a partir d
 
 ## Não publicado
 
+- Notas emitidas → Copiar: quando a descrição da nota é diferente da do serviço, o sistema pergunta se copia a descrição da nota antiga ou usa a do serviço. A da nota vem com o aviso para revisar o mês de referência e o texto antes de emitir.
+
 ## 1.25.0
 
 Telas mais limpas: avisos do topo resumidos numa linha, menu lateral em grupos, local da prestação só quando fora do município e Importar planilha em dois estados. Sem nova migração nem mudança no esquema do banco.
